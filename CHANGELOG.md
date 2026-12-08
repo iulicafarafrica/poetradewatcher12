@@ -1,5 +1,12 @@
 # Poe Trade Watcher — Changelog
 
+## 2.9.58
+
+A name in the console that lied.
+
+### Fixed
+- **`PTC_ASCENDANCIES` in the panel console was the tables, not the API.** The `const` that holds the per-game tables had the same name as the object put on `globalThis`, so a plain `PTC_ASCENDANCIES.ascendanciesFor(...)` resolved to the tables and threw. The constant is now `PTC_ASCENDANCY_TABLES`; the exported API keeps its name, and the extension code was already calling it through `globalThis`, so nothing else changes.
+
 ## 2.9.57
 
 Path of Exile 2 1.0.0 changed the classes, so the build picker follows.

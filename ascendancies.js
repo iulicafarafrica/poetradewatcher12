@@ -138,7 +138,11 @@ const POE1_BLOODLINES = {
   ],
 };
 
-const PTC_ASCENDANCIES = {
+/* The tables are named apart from the global API on purpose: a top-level
+   `const PTC_ASCENDANCIES` would shadow `globalThis.PTC_ASCENDANCIES` inside
+   this script and in the console, and the plain name would resolve to the
+   tables instead of the functions. */
+const PTC_ASCENDANCY_TABLES = {
   poe2: POE2_ASCENDANCIES,
   poe1: POE1_ASCENDANCIES.concat([POE1_BLOODLINES]),
 };
@@ -147,7 +151,7 @@ const PTC_ASCENDANCIES = {
    that does not name a game keeps the behaviour it had before. */
 function ascendanciesFor(game) {
   const id = String(game == null ? '' : game).toLowerCase() === 'poe1' ? 'poe1' : 'poe2';
-  return PTC_ASCENDANCIES[id] || POE2_ASCENDANCIES;
+  return PTC_ASCENDANCY_TABLES[id] || POE2_ASCENDANCIES;
 }
 
 /* Path of Building, poe2db and the patch notes do not agree on the separators:
@@ -168,7 +172,7 @@ if (typeof globalThis !== 'undefined') {
   globalThis.PTC_ASCENDANCIES = {
     ascendanciesFor,
     ascendancyClassMatch,
-    list: PTC_ASCENDANCIES,
+    list: PTC_ASCENDANCY_TABLES,
   };
 }
 if (typeof module !== 'undefined' && module.exports) {
@@ -176,7 +180,7 @@ if (typeof module !== 'undefined' && module.exports) {
     POE2_ASCENDANCIES,
     POE1_ASCENDANCIES,
     POE1_BLOODLINES,
-    PTC_ASCENDANCIES,
+    PTC_ASCENDANCY_TABLES,
     ascendanciesFor,
     ascendancyClassMatch,
   };
