@@ -1,10 +1,15 @@
 /*
  * Ascendancy classes per game, with their class icons.
  *
- * PoE 2: the poe2db passive skill tree data (patch 4.5), which lists every
- * class tree with the ascendancy trees that branch from it. The third
- * ascendancy of a class is stored as its own tree root (Huntress, Warrior,
- * Mercenary, Shadow, Templar), so it is added to the class it belongs to.
+ * PoE 2: the class list Path of Building ships in its tree data for 0.5 (Ranger,
+ * Huntress, Warrior, Mercenary, Druid, Witch, Sorceress, Monk), plus the two
+ * classes added in 1.0.0 (Duelist, Shadow). The 1.0.0 patch notes name the four
+ * new ascendancies: Knight and Master at Arms for the Duelist, Assassin and
+ * Infiltrator for the Shadow; poe2db spells the second one "Master-at-Arms",
+ * so both spellings are matched (see ascendancyClassMatch).
+ *
+ * The two new classes have no class picture on poe2db yet, so their icon is
+ * empty and the panel simply shows no image for them.
  *
  * PoE 1: the passive skill tree data Path of Building ships for patch 3.29,
  * which lists the seven base classes (Scion included) with their three
@@ -18,17 +23,27 @@ const POE2_ASCENDANCIES = [
   {
     class: 'Ranger',
     icon: 'https://cdn.poe2db.tw/image/Art/2DArt/UIImages/Common/IconDexFour.webp',
-    ascendancies: ['Deadeye', 'Pathfinder', 'Huntress'],
+    ascendancies: ['Deadeye', 'Pathfinder'],
   },
   {
-    class: 'Amazon',
+    class: 'Huntress',
     icon: 'https://cdn.poe2db.tw/image/Art/2DArt/UIImages/Common/IconDexFourb.webp',
-    ascendancies: ['Spirit Walker', 'Ritualist', 'Shadow'],
+    ascendancies: ['Amazon', 'Spirit Walker', 'Ritualist'],
   },
   {
-    class: 'Monk',
-    icon: 'https://cdn.poe2db.tw/image/Art/2DArt/UIImages/Common/IconDexIntFourb.webp',
-    ascendancies: ['Martial Artist', 'Invoker', 'Acolyte of Chayula'],
+    class: 'Warrior',
+    icon: 'https://cdn.poe2db.tw/image/Art/2DArt/UIImages/Common/IconStrFour.webp',
+    ascendancies: ['Titan', 'Warbringer', 'Smith of Kitava'],
+  },
+  {
+    class: 'Mercenary',
+    icon: 'https://cdn.poe2db.tw/image/Art/2DArt/UIImages/Common/IconStrDexFour.webp',
+    ascendancies: ['Tactician', 'Witchhunter', 'Gemling Legionnaire'],
+  },
+  {
+    class: 'Druid',
+    icon: 'https://cdn.poe2db.tw/image/Art/2DArt/UIImages/Common/IconStrIntFour.webp',
+    ascendancies: ['Oracle', 'Shaman'],
   },
   {
     class: 'Witch',
@@ -41,19 +56,19 @@ const POE2_ASCENDANCIES = [
     ascendancies: ['Stormweaver', 'Chronomancer', 'Disciple of Varashta'],
   },
   {
-    class: 'Marauder',
-    icon: 'https://cdn.poe2db.tw/image/Art/2DArt/UIImages/Common/IconStrFour.webp',
-    ascendancies: ['Warrior', 'Titan', 'Warbringer', 'Smith of Kitava'],
+    class: 'Monk',
+    icon: 'https://cdn.poe2db.tw/image/Art/2DArt/UIImages/Common/IconDexIntFourb.webp',
+    ascendancies: ['Martial Artist', 'Invoker', 'Acolyte of Chayula'],
   },
   {
     class: 'Duelist',
-    icon: 'https://cdn.poe2db.tw/image/Art/2DArt/UIImages/Common/IconStrDexFour.webp',
-    ascendancies: ['Mercenary', 'Tactician', 'Witchhunter', 'Gemling Legionnaire'],
+    icon: '',
+    ascendancies: ['Knight', 'Master at Arms'],
   },
   {
-    class: 'Druid',
-    icon: 'https://cdn.poe2db.tw/image/Art/2DArt/UIImages/Common/IconStrIntFour.webp',
-    ascendancies: ['Oracle', 'Shaman', 'Templar'],
+    class: 'Shadow',
+    icon: '',
+    ascendancies: ['Assassin', 'Infiltrator'],
   },
 ];
 
@@ -135,11 +150,26 @@ function ascendanciesFor(game) {
   return PTC_ASCENDANCIES[id] || POE2_ASCENDANCIES;
 }
 
+/* Path of Building, poe2db and the patch notes do not agree on the separators:
+   "Master at Arms" and "Master-at-Arms" are the same ascendancy. Compare names
+   with the case, hyphens and a leading "the" ignored. */
+function ascendancyClassMatch(a, b) {
+  const norm = (value) => String(value == null ? '' : value)
+    .toLowerCase()
+    .replace(/^the\s+/, '')
+    .replace(/[^a-z0-9]+/g, '');
+  return norm(a) === norm(b);
+}
+
 if (typeof globalThis !== 'undefined') {
   globalThis.POE2_ASCENDANCIES = POE2_ASCENDANCIES;
   globalThis.POE1_ASCENDANCIES = POE1_ASCENDANCIES;
   globalThis.POE1_BLOODLINES = POE1_BLOODLINES;
-  globalThis.PTC_ASCENDANCIES = { ascendanciesFor, list: PTC_ASCENDANCIES };
+  globalThis.PTC_ASCENDANCIES = {
+    ascendanciesFor,
+    ascendancyClassMatch,
+    list: PTC_ASCENDANCIES,
+  };
 }
 if (typeof module !== 'undefined' && module.exports) {
   module.exports = {
@@ -148,5 +178,6 @@ if (typeof module !== 'undefined' && module.exports) {
     POE1_BLOODLINES,
     PTC_ASCENDANCIES,
     ascendanciesFor,
+    ascendancyClassMatch,
   };
 }

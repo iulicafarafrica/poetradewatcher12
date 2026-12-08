@@ -1,5 +1,18 @@
 # Poe Trade Watcher — Changelog
 
+## 2.9.57
+
+Path of Exile 2 1.0.0 changed the classes, so the build picker follows.
+
+### Changed
+- **The PoE 2 class list now matches the game.** The old list was a snapshot of the poe2db tree data and had drifted: Huntress was listed as an ascendancy of the Ranger and Amazon as a class, Shadow as an ascendancy of the Amazon, and the Mercenary's ascendancies sat under "Duelist". The list is now the eight classes Path of Building ships for 0.5 plus the two added in 1.0.0: Duelist and Shadow.
+- **Four new ascendancies**: Knight and Master at Arms for the Duelist, Assassin and Infiltrator for the Shadow. poe2db writes "Master-at-Arms" while the patch notes write "Master at Arms", so class names are compared with the case, hyphens and a leading "the" ignored (`ascendancyClassMatch`). The two new classes have no class picture on poe2db yet, so they show no icon instead of a wrong one.
+- **Shields split into Tower Shields, Crest Shields and Targes in 1.0.0** (Bucklers remain). All four now map to the `armour.shield` category, so a search built from one of those bases keeps its category filter.
+
+### Notes
+- The PoE 2 league endpoint (`/api/trade2/data/leagues`) still lists only Standard and Hardcore as of this build, so Conquerors of Wraeclast cannot be picked from the panel yet. The league of an open trade page is still read from its address, and the fallback league field accepts it by hand.
+- Spears, flails and traps are not in the class-to-category map; a search for them is created without a category filter, which is how the code already behaved.
+
 ## 2.9.56
 
 The toolbar appears when the panel opens, and the page keeps its search.

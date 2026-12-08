@@ -192,15 +192,37 @@ async function testAscendancies() {
   const poe1Classes = ASC.ascendanciesFor('poe1');
   const poe2Classes = ASC.ascendanciesFor('poe2');
   eq(poe1Classes.length, 8, 'PoE 1 has seven classes plus the bloodlines');
-  eq(poe2Classes.length, 8, 'PoE 2 has eight classes');
+  eq(poe2Classes.length, 10, 'PoE 2 has eight classes from 0.5 plus Duelist and Shadow');
   ok(poe1Classes.some((entry) => entry.class === 'Marauder'), 'Marauder is a PoE 1 class');
   ok(poe1Classes.some((entry) => entry.ascendancies.indexOf('Juggernaut') !== -1), 'Juggernaut is a Marauder ascendancy');
   ok(poe1Classes.some((entry) => entry.class === 'Scion'), 'Scion is a PoE 1 class');
   ok(poe1Classes.some((entry) => entry.class === 'Bloodline'), 'the bloodlines have their own group');
   ok(poe2Classes.every((entry) => entry.class !== 'Scion'), 'Scion does not exist in PoE 2');
   ok(poe2Classes.every((entry) => entry.class !== 'Bloodline'), 'the bloodlines are a PoE 1 thing');
-  eq(ASC.ascendanciesFor(undefined).length, 8, 'no game means the PoE 2 list');
+  ok(!poe1Classes.some((entry) => entry.class === 'Duelist' && entry.ascendancies.indexOf('Knight') !== -1),
+    'the 1.0.0 ascendancies are a PoE 2 thing');
+  eq(ASC.ascendanciesFor(undefined).length, 10, 'no game means the PoE 2 list');
   ok(poe1Classes.every((entry) => !entry.icon || /^https:\/\//.test(entry.icon)), 'every icon is an https url');
+  ok(poe2Classes.every((entry) => !entry.icon || /^https:\/\//.test(entry.icon)), 'every PoE 2 icon is an https url or empty');
+
+  /* 1.0.0: two new classes, four new ascendancies (patch notes). */
+  const duelist = poe2Classes.find((entry) => entry.class === 'Duelist');
+  const shadow = poe2Classes.find((entry) => entry.class === 'Shadow');
+  ok(duelist, 'the Duelist is a PoE 2 class');
+  ok(shadow, 'the Shadow is a PoE 2 class');
+  eq(duelist.ascendancies.join('|'), 'Knight|Master at Arms', 'the Duelist ascendancies');
+  eq(shadow.ascendancies.join('|'), 'Assassin|Infiltrator', 'the Shadow ascendancies');
+  ok(!poe2Classes.some((entry) => entry.ascendancies.indexOf('Shadow') !== -1),
+    'Shadow is a class now, not an ascendancy of another class');
+
+  /* The classes are unique, so the build picker cannot show two groups. */
+  const classNames = poe2Classes.map((entry) => entry.class);
+  eq(new Set(classNames).size, classNames.length, 'every PoE 2 class appears once');
+
+  /* poe2db writes "Master-at-Arms", the patch notes write "Master at Arms". */
+  ok(ASC.ascendancyClassMatch('Master-at-Arms', 'Master at Arms'), 'the hyphen does not matter');
+  ok(ASC.ascendancyClassMatch('The Master-at-Arms', 'Master at Arms'), 'a leading "the" does not matter');
+  ok(!ASC.ascendancyClassMatch('Knight', 'Master at Arms'), 'different names do not match');
 }
 
 async function testImporter() {

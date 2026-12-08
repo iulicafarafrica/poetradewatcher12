@@ -2215,7 +2215,10 @@ function buildAscendancyPicker() {
 
 function ascendancyIconFor(className) {
   const classes = ascendancyClassesFor(activeGame());
-  const found = classes.find((entry) => entry.class === className);
+  const match = globalThis.PTC_ASCENDANCIES && globalThis.PTC_ASCENDANCIES.ascendancyClassMatch;
+  const found = classes.find((entry) => (match
+    ? match(entry.class, className)
+    : entry.class === className));
   return (found && found.icon) || '';
 }
 
