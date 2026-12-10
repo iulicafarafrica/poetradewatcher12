@@ -9,6 +9,11 @@
 (function (root) {
   'use strict';
 
+  /* Reinjection (the background restores a missing content script by running
+     the files again) must not register the sound listener twice. */
+  if (root.__ptcSoundInjected) return;
+  root.__ptcSoundInjected = true;
+
   let context = null;
 
   function tone(startAt, frequency, duration) {

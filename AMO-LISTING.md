@@ -1,4 +1,4 @@
-# AMO submission — Poe Trade Watcher 2.9.58
+# AMO submission — Poe Trade Watcher 2.9.59
 
 Everything needed for https://addons.mozilla.org/developers/ → **Submit a New Add-on**
 → **On this site**.
@@ -10,7 +10,7 @@ owner has.
 
 ## Upload
 
-- **File:** `poe_trade_watcher-2.9.58.zip` (from `PoeTradeFirefox/dist/`)
+- **File:** `poe_trade_watcher-2.9.59.zip` (from `PoeTradeFirefox/dist/`)
 - **Platforms:** Desktop only. The interface is built for a side panel or a
   sidebar; Firefox for Android has neither.
 - **Source code:** not needed. Every shipped file is plain, unminified
@@ -100,9 +100,9 @@ Save, watch and organize Path of Exile 1 and 2 trade listings, import your build
 
 Poe Trade Watcher adds one-click actions and alerts directly on the official trade site and keeps your shortlist in the Firefox sidebar. No accounts, no analytics, no ads.
 
-Up to date: ready for Covens, the current Path of Exile 1 league, and for the Path of Exile 2 leagues the trade site lists today. A compatibility update for the Path of Exile 2 major patch on 11 December 2026 is planned.
+Up to date: ready for Covens, the current Path of Exile 1 league, and for Path of Exile 2 1.0.0, including the Duelist and Shadow classes and their ascendancies.
 
-★ NEW IN 2.9.58
+★ NEW IN 2.9.59
 
 • First Firefox release, built from the same code as the Chrome and Edge versions
 • The interface lives in the Firefox sidebar; the toolbar button opens and closes it
@@ -110,6 +110,8 @@ Up to date: ready for Covens, the current Path of Exile 1 league, and for the Pa
 • The alert tone is played by the sidebar or an open trade tab (Firefox has no background audio document, so there is no sound with both closed)
 • Discord alerts declare no mentions, so a seller name can never ping a channel
 • A restored backup keeps a search address only if it is a real trade link
+• Path of Exile 2 1.0.0: Duelist and Shadow, with Knight, Master at Arms, Assassin and Infiltrator
+• Builds stay in their own game: an item or an imported build can no longer be assigned to the other game's build
 
 ★ ON THE TRADE PAGE
 

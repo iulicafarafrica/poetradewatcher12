@@ -1099,7 +1099,13 @@ function renderPobTargets() {
   const previous = pobTargetSelect.value;
   pobTargetSelect.replaceChildren();
   pobTargetSelect.appendChild(optionEl('__new__', 'New build…'));
-  const collections = gameCollections();
+  /* The target must belong to the game of the pasted code, not to whichever
+     game is selected in the header: otherwise PoE 1 gear can be imported into
+     a PoE 2 build and disappear from both build views. */
+  const targetGame = pobParsed
+    ? globalThis.PTC_GAMES.normalizeGame(pobParsed.game || activeGame())
+    : activeGame();
+  const collections = state.collections.filter((entry) => recordGame(entry) === targetGame);
   if (collections.length) {
     const group = document.createElement('optgroup');
     group.label = 'Existing builds';
@@ -1610,7 +1616,11 @@ function buildAssignRow(rec) {
   row.appendChild(el('label', '', 'Build'));
   const select = document.createElement('select');
   select.appendChild(optionEl('', 'Unsorted'));
-  state.collections.forEach((collection) => select.appendChild(optionEl(collection.id, collection.name)));
+  /* A build of the other game would hide the item there, so offer only builds
+     from this item's game; the background rejects a cross-game move as well. */
+  state.collections
+    .filter((collection) => recordGame(collection) === recordGame(rec))
+    .forEach((collection) => select.appendChild(optionEl(collection.id, collection.name)));
   select.appendChild(optionEl('__new', '+ New build...'));
   const current = collectionExists(rec.collectionId) ? rec.collectionId : '';
   select.value = current;
@@ -3754,7 +3764,7 @@ function currentTab() {
 }
 
 async function addOpenInTabButton() {
-  if (chrome.sidePanel) return;
+  if (chrome.sidePanel) return; // chrome-only
   if (await currentTab()) return;
 
   const button = document.createElement('button');

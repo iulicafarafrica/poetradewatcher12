@@ -171,7 +171,8 @@ function main() {
   });
   DIRS.forEach((dir) => copyDir(path.join(SRC, dir), path.join(OUT, dir)));
 
-  const dropped = stripChromeOnly(path.join(OUT, 'background.js'));
+  const dropped = stripChromeOnly(path.join(OUT, 'background.js'))
+    + stripChromeOnly(path.join(OUT, 'sidepanel.js'));
 
   const manifest = firefoxManifest(chrome);
   fs.writeFileSync(path.join(OUT, 'manifest.json'), JSON.stringify(manifest, null, 2) + '\n');
@@ -187,7 +188,7 @@ function main() {
   console.log('  optional: ' + (manifest.optional_permissions || []).join(', '));
   console.log('  panel: sidebar_action -> ' + manifest.sidebar_action.default_panel);
   console.log('  background: ' + manifest.background.scripts.join(', '));
-  console.log('  chrome-only lines removed from background.js: ' + dropped);
+  console.log('  chrome-only lines removed (background.js, sidepanel.js): ' + dropped);
 }
 
 main();

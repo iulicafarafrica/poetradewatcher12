@@ -2,8 +2,8 @@
   'use strict';
 
   if (window.__ptcTradeInjected) return;
-  window.__ptcTradeInjected = true;
   if (!window.PTC) return;
+  window.__ptcTradeInjected = true;
 
   const {
     text: cleanText,
@@ -1631,12 +1631,14 @@
   }
 
   async function onWatchCheckRequest(message, sendResponse) {
-    const items = Array.isArray(message.items) ? message.items : [];
+    /* The worker sends at most the twenty due watchers; anything longer is not
+       a request this page should spend fetches on. */
+    const items = (Array.isArray(message.items) ? message.items : []).slice(0, 20);
     const results = [];
     for (const item of items) {
-      if (!item || !item.itemId) continue;
+      if (!item || typeof item.itemId !== 'string' || !item.itemId) continue;
       const url = new URL('/api/' + globalThis.PTC_GAMES.config(item.game).tradePath + '/fetch/' + encodeURIComponent(item.itemId), location.origin);
-      if (item.queryId) url.searchParams.set('query', item.queryId);
+      if (typeof item.queryId === 'string' && item.queryId) url.searchParams.set('query', item.queryId);
       try {
         const controller = new AbortController();
         const timer = setTimeout(() => controller.abort(), 15000);
@@ -1786,7 +1788,7 @@
 
   try {
     chrome.runtime.onMessage.addListener((message, sender, sendResponse) => {
-      if (!message) return;
+      if (!message || !sender || sender.id !== chrome.runtime.id) return;
       if (message.type === 'ptc:ping') {
         sendResponse({ ok: true, page: !!state.page });
         return false;

@@ -1,5 +1,23 @@
 # Poe Trade Watcher — Changelog
 
+## 2.9.59
+
+The audit fixes, in the order they were found.
+
+### Fixed
+- **PoE 1 and PoE 2 builds can no longer be mixed up.** Assigning a saved item offered builds of both games, and a PoB import offered the targets of whichever game the header showed instead of the game's code that was pasted. The assign list and the import targets are now scoped to the item's / code's game, the background rejects a cross-game move or import, and a restored record without a game takes it from its source page as well as its search URL.
+- **Storage bounds hold on every path.** Duplicating a folder now counts the whole cloned subtree against the folder and bookmark caps; the legacy text import stops at the same caps; a restore cuts live searches to their cap; sync pulls bound the chunk count, validate size and app/version when the metadata carries them, and cut folders/bookmarks to their caps.
+- **Nested payloads are bounded when stored.** Trade items, listings, watcher items, preset/search-watch filters and the seen/notified maps are cut by depth, keys, entries and text length instead of being kept whole.
+- **Watcher checks cannot overlap, and trade pacing reserves its slot.** A second manual or alarm check while one is running is skipped instead of fetching the same listings twice, the search throttle books its slot before sleeping, and the search/fetch paths wait for header pacing after the persisted rate-limit block has been restored.
+
+### Hardening
+- Imported gear is built from the sanitized saved records, duplicate ids inside one import payload are saved once, and preset URLs are kept only when they are trade links.
+- The dead short-retry after a 429 is gone (the minimum block is thirty seconds), streamed responses and decompressed queries stop at a size bound, the icon memo is trimmed in memory as well as in storage, and the watcher alarms exist only while something is enabled to check.
+- The content script answers only its own extension, caps a watch-check request at twenty string ids, no longer poisons its injection guard when a dependency is missing, and the page-side sound listener registers once. The Firefox build also strips the one Chrome-only line in `sidepanel.js`.
+
+### Tests
+- 213 (importer/schema/CoE/PoB limits), 117 (worker: game separation, storage bounds, sync metadata, concurrency, pacing, import dedupe, preset URLs, alarm lifecycle, bounded streams), 27 (search rules). Firefox build: `web-ext lint` 0 errors, 0 warnings, 0 notices.
+
 ## 2.9.58
 
 A name in the console that lied.

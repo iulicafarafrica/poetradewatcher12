@@ -97,6 +97,10 @@ if (!HAS_SIDE_PANEL && chrome.action && chrome.action.onClicked && chrome.sideba
 
 const SYNC_PREFIX = 'ptcSync';
 const SYNC_CHUNK = 4000;
+/* A sync payload is folders, bookmarks and settings, base64-wrapped. 250
+   chunks is a million characters — far beyond any browser sync quota, and it
+   keeps a corrupt meta from turning into a giant array of storage keys. */
+const MAX_SYNC_CHUNKS = 250;
 
 /* Settings live in ptc-settings.js so the worker, the side panel, the
    viewer and the trade page all agree on the same schema. */
@@ -177,6 +181,93 @@ function asArray(value) {
 
 function gameOf(value) {
   return globalThis.PTC_GAMES.normalizeGame(value);
+}
+
+/*
+ * Nested payloads (the trade API item, a listing, search filters) arrive whole
+ * and were stored whole. The record counts cap how many there are, not how big
+ * one of them is, so bound the shape instead: depth, keys per object, entries
+ * per array and text length. Normal trade data sits far inside these limits;
+ * a restored backup cannot smuggle in a megabyte of nested junk per record.
+ */
+const MAX_NESTED_DEPTH = 8;
+const MAX_NESTED_KEYS = 100;
+const MAX_NESTED_ITEMS = 1000;
+const MAX_NESTED_TEXT = 4000;
+
+function boundedJsonValue(value, depth, seen) {
+  if (value == null || typeof value === 'boolean') return value;
+  if (typeof value === 'number') return Number.isFinite(value) ? value : null;
+  if (typeof value === 'string') return value.slice(0, MAX_NESTED_TEXT);
+  if (!value || typeof value !== 'object') return null;
+  if (depth >= MAX_NESTED_DEPTH || seen.has(value)) return null;
+  seen.add(value);
+  try {
+    if (Array.isArray(value)) {
+      return value.slice(0, MAX_NESTED_ITEMS)
+        .map((entry) => boundedJsonValue(entry, depth + 1, seen));
+    }
+    const out = {};
+    Object.keys(value).slice(0, MAX_NESTED_KEYS).forEach((key) => {
+      const cleanKey = String(key).slice(0, 200);
+      if (!cleanKey) return;
+      out[cleanKey] = boundedJsonValue(value[key], depth + 1, seen);
+    });
+    return out;
+  } finally {
+    seen.delete(value);
+  }
+}
+
+function boundedObject(value) {
+  if (!value || typeof value !== 'object' || Array.isArray(value)) return null;
+  const bounded = boundedJsonValue(value, 0, new WeakSet());
+  return bounded && typeof bounded === 'object' && !Array.isArray(bounded) ? bounded : null;
+}
+
+/* Listing-id maps (a search watch's seen/notified): keep the newest entries,
+   at most maxKeys of them, with timestamp values. */
+function boundedIdMap(value, maxKeys) {
+  if (!value || typeof value !== 'object' || Array.isArray(value)) return {};
+  const keys = Object.keys(value).slice(-maxKeys);
+  const out = {};
+  keys.forEach((key) => {
+    const cleanKey = cleanString(key, 200);
+    const stamp = Number(value[key]);
+    if (cleanKey && Number.isFinite(stamp)) out[cleanKey] = stamp;
+  });
+  return out;
+}
+
+const MAX_COE_TEXT_BYTES = 16 * 1024 * 1024;
+const MAX_DECODED_QUERY_BYTES = 1024 * 1024;
+
+/* Reads a response/stream as text but stops the moment it passes maxBytes, so
+   an oversized (or endlessly decompressing) body cannot be held whole in
+   memory first and measured afterwards. */
+async function readBoundedText(stream, maxBytes) {
+  if (!stream || typeof stream.getReader !== 'function') throw new Error('Response has no readable body.');
+  const reader = stream.getReader();
+  const decoder = new TextDecoder();
+  let text = '';
+  let total = 0;
+  try {
+    for (;;) {
+      const { done, value } = await reader.read();
+      if (done) break;
+      total += value ? value.byteLength : 0;
+      if (total > maxBytes) {
+        try { await reader.cancel(); } catch (error) { /* already closed */ }
+        throw new Error('Response is too large.');
+      }
+      text += decoder.decode(value, { stream: true });
+    }
+    text += decoder.decode();
+    return text;
+  } catch (error) {
+    try { reader.releaseLock(); } catch (releaseError) { /* already released */ }
+    throw error;
+  }
 }
 
 function makeId(prefix) {
@@ -316,14 +407,14 @@ async function setSettings(settings) {
 function sanitizeRecord(record) {
   if (!record || typeof record !== 'object') return null;
   const id = cleanString(record.id, 200);
-  const item = record.item;
-  if (!id || !item || typeof item !== 'object') return null;
+  const item = boundedObject(record.item);
+  if (!id || !item) return null;
   return {
     schemaVersion: 2,
     id,
     savedAt: Number(record.savedAt) || Date.now(),
     item,
-    listing: record.listing && typeof record.listing === 'object' ? record.listing : {},
+    listing: boundedObject(record.listing) || {},
     icon: cleanString(record.icon, 2000),
     name: cleanString(record.name, 400),
     typeLine: cleanString(record.typeLine, 400),
@@ -337,7 +428,7 @@ function sanitizeRecord(record) {
     whisperToken: cleanString(record.whisperToken || (record.listing && record.listing.whisper_token), 200),
     stash: sanitizeStash(record.stash || (record.listing && record.listing.stash)),
     league: cleanString(record.league, 120),
-    game: gameOf(record.game || (parseTradeUrl(record.searchUrl) || {}).game),
+    game: gameOf(record.game || (parseTradeUrl(record.searchUrl || record.sourceUrl) || {}).game),
     queryId: cleanQueryId(record.queryId),
     searchUrl: cleanString(record.searchUrl, 2000),
     sourceUrl: cleanString(record.sourceUrl, 2000),
@@ -534,10 +625,14 @@ function handleTargetImport(payload) {
     const collectionId = cleanId(payload && payload.collectionId);
     if (!collectionId) return { ok: false, error: 'Build not found.' };
     const collections = await getCollections();
-    if (!collections.some((entry) => entry.id === collectionId)) {
+    const targetCollection = collections.find((entry) => entry.id === collectionId);
+    if (!targetCollection) {
       return { ok: false, error: 'Build not found.' };
     }
     const game = gameOf(payload && payload.game);
+    if (gameOf(targetCollection) !== game) {
+      return { ok: false, error: 'That build belongs to the other game.' };
+    }
     // A build imported without a league would otherwise store none and every search for
     // it would fall back to Standard, so resolve the league the user is actually in.
     const league = cleanText(payload && payload.league, 120) || await resolveLeague(game, '');
@@ -548,6 +643,7 @@ function handleTargetImport(payload) {
     const incoming = enriched.records;
     const coeNeedsPermission = enriched.needsPermission;
     let saved = 0;
+    const savedImported = [];
     for (const entry of incoming) {
       if (next.length >= MAX_ITEMS) break;
       const rec = sanitizeRecord({
@@ -558,8 +654,11 @@ function handleTargetImport(payload) {
         league: entry.league || league,
       });
       if (!rec) continue;
-      if (items.some((existing) => existing.id === rec.id)) continue;
+      /* Against the accumulator, not the pre-import list: two entries with the
+         same id in one payload must not both land. */
+      if (next.some((existing) => existing.id === rec.id)) continue;
       next.unshift(rec);
+      savedImported.push(rec);
       saved += 1;
     }
       await setItems(next);
@@ -577,21 +676,29 @@ function handleTargetImport(payload) {
       const buildList = await getCollections();
       const target = buildList.find((entry) => entry.id === collectionId);
       if (target) {
-        const gear = incoming
-          .filter((entry) => entry && entry.item && entry.item.baseType)
-          .map((entry) => ({
-            id: entry.id,
-            name: entry.name || '',
-            baseType: entry.item.baseType || '',
-            slot: entry.item.slot || '',
-            itemClass: entry.item.itemClass || '',
-            rarity: entry.rarity || '',
-            ilvl: entry.item.ilvl || 0,
-            stats: entry.stats && typeof entry.stats === 'object' ? entry.stats : {},
-            mods: Array.isArray(entry.item.explicitMods)
-              ? entry.item.explicitMods.map((mod) => (typeof mod === 'string' ? mod : ((mod && (mod.description || mod.text)) || ''))).filter(Boolean)
-              : [],
-          }));
+        /* Built from the sanitized saved records, not the raw payload: stats go
+           through the same gear sanitizer as everywhere else, modifier lines
+           stay plain bounded text, and unsaved duplicates never reach the build. */
+        const gear = savedImported
+          .filter((rec) => rec && rec.item && rec.item.baseType)
+          .slice(0, 30)
+          .map((rec) => {
+            const source = incoming.find((entry) => entry && entry.id === rec.id) || {};
+            const cleaned = sanitizeGear([{ baseType: rec.item.baseType, stats: source.stats }])[0] || { stats: {} };
+            return {
+              id: rec.id,
+              name: cleanName(rec.name) || cleaned.baseType,
+              baseType: cleaned.baseType,
+              slot: cleanText(rec.item.slot, 40),
+              itemClass: cleanText(rec.item.itemClass, 80),
+              rarity: Number.isInteger(rec.rarity) ? rec.rarity : cleanText(rec.rarity, 20),
+              ilvl: Number.isFinite(rec.item.ilvl) ? rec.item.ilvl : 0,
+              stats: cleaned.stats || {},
+              mods: asArray(rec.item.explicitMods).slice(0, 30)
+                .map((mod) => cleanText(typeof mod === 'string' ? mod : ((mod && (mod.description || mod.text)) || ''), 400))
+                .filter(Boolean),
+            };
+          });
         if (gear.length) {
           target.gear = gear;
           target.updatedAt = Date.now();
@@ -612,11 +719,12 @@ function handleTargetImport(payload) {
   // user may click again while it runs, so the gap is set for roughly twelve
   // requests a minute rather than sitting on the limit itself.
   const TRADE_SEARCH_GAP = 5000;
-  const TRADE_RETRY_WAIT = 6500;
   const ICON_CACHE_KEY = 'ptcIconCache';
   const ICON_CACHE_LIMIT = 600;
   let lastTradeSearchAt = 0;
   let lastTrade429At = 0;
+  let watchCheckRunning = false;
+  let searchWatchCheckRunning = false;
   const iconMemo = new Map();
 
   /*
@@ -708,6 +816,7 @@ function handleTargetImport(payload) {
   }
 
   async function waitForTradePacing() {
+    await ensureTradeBlockRestored();
     const wait = nextTradeRequestAt - Date.now();
     if (wait > 0) await new Promise((resolve) => setTimeout(resolve, Math.min(wait, 60000)));
   }
@@ -724,8 +833,19 @@ function handleTargetImport(payload) {
     return wait;
   }
 
+  let tradeBlockRestorePromise = null;
+
   /* Reads back the cooldown a previous worker wrote, so the block survives the
-     worker being stopped between two clicks. */
+     worker being stopped between two clicks. The promise is shared: trade
+     paths await it before their first request, so a cold worker cannot send
+     one request in the gap before the stored block has been read. */
+  function ensureTradeBlockRestored() {
+    if (!tradeBlockRestorePromise) {
+      tradeBlockRestorePromise = restoreTradeBlock().catch(() => {});
+    }
+    return tradeBlockRestorePromise;
+  }
+
   async function restoreTradeBlock() {
     try {
       const stored = await chrome.storage.local.get({ [TRADE_BLOCK_KEY]: 0 });
@@ -944,9 +1064,13 @@ function handleTargetImport(payload) {
 
   async function tradeSearchThrottle() {
     await waitForTradePacing();
-    const wait = TRADE_SEARCH_GAP - (Date.now() - lastTradeSearchAt);
+    /* Reserve the slot before waiting. Setting the timestamp only after the
+       sleep let concurrent callers wake together and send at the same moment. */
+    const now = Date.now();
+    const scheduledAt = Math.max(now, lastTradeSearchAt + TRADE_SEARCH_GAP);
+    lastTradeSearchAt = scheduledAt;
+    const wait = scheduledAt - now;
     if (wait > 0) await new Promise((resolve) => setTimeout(resolve, wait));
-    lastTradeSearchAt = Date.now();
   }
 
   function tradeApiMessage(status, body) {
@@ -1355,14 +1479,13 @@ function handleTargetImport(payload) {
           }
           if (response.status === 429) {
             const text = await response.text().catch(() => '');
-            const wait = noteTradeRateLimit(text);
-            // A short penalty is worth waiting out, a long one is not: the site
-            // wants this IP to go quiet for minutes.
-            if (wait > TRADE_RETRY_WAIT) return { ok: false, error: tradeBlockMessage() };
+            /* noteTradeRateLimit enforces a minimum block of thirty seconds, so
+               there is no short penalty to wait out here: report the block and
+               let the next user action come back after it. */
+            noteTradeRateLimit(text);
+            return { ok: false, error: tradeBlockMessage() };
           }
-          if (response.status !== 429 || attempt > 0) break;
-          // Rate limited: wait for the window to pass and try this step again.
-          await new Promise((resolve) => setTimeout(resolve, TRADE_RETRY_WAIT));
+          break;
         }
         if (response.ok) {
           const data = await response.json().catch(() => null);
@@ -1429,20 +1552,30 @@ function handleTargetImport(payload) {
     });
   }
 
+  /* The stored copy was always capped; the in-memory Map was not. Trim both
+     to the same newest entries. */
+  function trimIconMemo() {
+    while (iconMemo.size > ICON_CACHE_LIMIT) {
+      iconMemo.delete(iconMemo.keys().next().value);
+    }
+  }
+
   async function loadIconCache() {
     if (iconMemo.size) return iconMemo;
     const stored = await chrome.storage.local.get({ [ICON_CACHE_KEY]: {} });
     const value = stored[ICON_CACHE_KEY];
     if (value && typeof value === 'object' && !Array.isArray(value)) {
-      Object.keys(value).forEach((key) => {
+      Object.keys(value).slice(-ICON_CACHE_LIMIT).forEach((key) => {
         const icon = cleanString(value[key], 2000);
         if (icon) iconMemo.set(key, icon);
       });
     }
+    trimIconMemo();
     return iconMemo;
   }
 
   async function saveIconCache() {
+    trimIconMemo();
     const entries = Array.from(iconMemo.entries()).slice(-ICON_CACHE_LIMIT);
     await chrome.storage.local.set({ [ICON_CACHE_KEY]: Object.fromEntries(entries) });
   }
@@ -1461,6 +1594,7 @@ function handleTargetImport(payload) {
     const game = gameOf(source.game);
     const type = cleanText(source.type, 140);
     if (!type) return { icon: '', permanent: true };
+    await ensureTradeBlockRestored();
     /* The site asked this IP to slow down: do not touch it at all. */
     if (tradeBlockRemaining()) return { icon: '', permanent: false };
     const unique = !!source.unique && !!cleanText(source.name, 140);
@@ -1654,6 +1788,7 @@ function handleTargetImport(payload) {
     let applied = 0;
     let handled = 0;
     try {
+      await ensureTradeBlockRestored();
       await pruneIconQueue();
       for (;;) {
         if (handled >= ICON_RUN_LIMIT) break;
@@ -2105,7 +2240,13 @@ async function coeFetchText(url) {
   if (hit && typeof hit.text === 'string' && Date.now() - (Number(hit.at) || 0) < COE_TEXT_TTL) return hit.text;
   const response = await fetchWithTimeout(target, { headers: { Accept: 'text/plain, application/json' } }, 30000);
   if (!response.ok) throw new Error('Craft of Exile data HTTP ' + response.status);
-  const text = await response.text();
+  let text;
+  if (response.body && typeof response.body.getReader === 'function') {
+    text = await readBoundedText(response.body, MAX_COE_TEXT_BYTES);
+  } else {
+    text = await response.text();
+    if (text.length > MAX_COE_TEXT_BYTES) throw new Error('Craft of Exile data file is too large.');
+  }
   if (!text || text.length < 100) throw new Error('Craft of Exile returned an empty data file.');
   store[target] = { at: Date.now(), text: text };
   const keys = Object.keys(store).sort((a, b) => (store[b].at || 0) - (store[a].at || 0));
@@ -2430,7 +2571,11 @@ function handleItemMove(itemId, collectionId) {
     const target = cleanId(collectionId, 100);
     if (target) {
       const collections = await getCollections();
-      if (!collections.some((entry) => entry.id === target)) return { ok: false, error: 'Build not found.' };
+      const targetCollection = collections.find((entry) => entry.id === target);
+      if (!targetCollection) return { ok: false, error: 'Build not found.' };
+      if (gameOf(targetCollection) !== gameOf(record)) {
+        return { ok: false, error: 'That build belongs to the other game.' };
+      }
     }
     record.collectionId = target;
     await setItems(items);
@@ -2635,6 +2780,12 @@ function handleFolderDuplicate(id) {
         createdAt: now,
         updatedAt: now,
       }));
+    if (folders.length + clones.length > MAX_FOLDERS) {
+      return { ok: false, error: 'Too many folders.' };
+    }
+    if (bookmarks.length + clonedBookmarks.length > MAX_BOOKMARKS) {
+      return { ok: false, error: 'Too many bookmarks (max ' + MAX_BOOKMARKS + ').' };
+    }
     await chrome.storage.local.set({
       [FOLDERS_KEY]: folders.concat(clones),
       [BOOKMARKS_KEY]: bookmarks.concat(clonedBookmarks),
@@ -3150,7 +3301,7 @@ function sanitizeWatched(raw) {
     stash: sanitizeStash(raw.stash),
     searchUrl: cleanString(raw.searchUrl, 2000),
     coeMods: sanitizeCoeMods(raw.coeMods),
-    item: raw.item && typeof raw.item === 'object' ? raw.item : null,
+    item: boundedObject(raw.item),
     status: ['available', 'sold', 'price-changed', 'target-reached', 'expired', 'unknown'].includes(raw.status)
       ? raw.status
       : 'unknown',
@@ -3248,6 +3399,7 @@ function handleWatchRemove(id) {
     const watched = await getWatched();
     const next = watched.filter((entry) => entry.id !== id && entry.itemId !== id);
     await chrome.storage.local.set({ [WATCHED_KEY]: next });
+    await ensureWatchAlarm();
     return { ok: true, count: next.length };
   });
 }
@@ -3269,6 +3421,7 @@ function handleWatchUpdate(id, patch) {
       watcher.expiresAt = Number(patch.expiresAt) > 0 ? Number(patch.expiresAt) : null;
     }
     await chrome.storage.local.set({ [WATCHED_KEY]: watched });
+    await ensureWatchAlarm();
     return { ok: true, watcher };
   });
 }
@@ -3290,14 +3443,26 @@ async function ensureWatchAlarm(settings) {
   try {
     const current = settings || await getSettings();
     const interval = Math.min(60, Math.max(1, Number(current.watcherInterval) || 5));
-    const alarm = await chrome.alarms.get(WATCH_ALARM);
-    if (!alarm || alarm.periodInMinutes !== interval) {
-      await chrome.alarms.create(WATCH_ALARM, { periodInMinutes: interval, delayInMinutes: interval });
+    const [watched, searches] = await Promise.all([getWatched(), getSearchWatches()]);
+    const hasWatchers = asArray(watched).some((entry) => entry && entry.enabled);
+    const hasSearchWatches = asArray(searches).some((entry) => entry && entry.enabled);
+    if (hasWatchers) {
+      const alarm = await chrome.alarms.get(WATCH_ALARM);
+      if (!alarm || alarm.periodInMinutes !== interval) {
+        await chrome.alarms.create(WATCH_ALARM, { periodInMinutes: interval, delayInMinutes: interval });
+      }
+    } else {
+      await chrome.alarms.clear(WATCH_ALARM);
     }
-    /* The search watches run on the same schedule. */
-    const searchAlarm = await chrome.alarms.get(SEARCH_WATCH_ALARM);
-    if (!searchAlarm || searchAlarm.periodInMinutes !== interval) {
-      await chrome.alarms.create(SEARCH_WATCH_ALARM, { periodInMinutes: interval, delayInMinutes: interval });
+    /* The search watches run on the same schedule, and likewise only while
+       there is something to run. */
+    if (hasSearchWatches) {
+      const searchAlarm = await chrome.alarms.get(SEARCH_WATCH_ALARM);
+      if (!searchAlarm || searchAlarm.periodInMinutes !== interval) {
+        await chrome.alarms.create(SEARCH_WATCH_ALARM, { periodInMinutes: interval, delayInMinutes: interval });
+      }
+    } else {
+      await chrome.alarms.clear(SEARCH_WATCH_ALARM);
     }
   } catch (error) {
     /* alarms unavailable */
@@ -3638,6 +3803,7 @@ async function backgroundFetchWatch(items) {
     if (tradeBlockRemaining()) break;
     const url = globalThis.PTC_GAMES.fetchApiUrl(item.game, item.itemId, item.queryId);
     await waitForTradePacing();
+    if (tradeBlockRemaining()) break;
     try {
       const response = await fetchWithTimeout(url, {
         credentials: 'include',
@@ -3877,7 +4043,20 @@ async function saveWatchResults(checked) {
   await chrome.storage.local.set({ [WATCHED_KEY]: merged });
 }
 
+/* An alarm and a manual check must not run at the same time: both would fetch
+   the same listings against the same stored state and could send the same
+   alert twice. The second caller is told it was skipped. */
 async function checkWatchers(force) {
+  if (watchCheckRunning) return { checked: 0, skipped: true };
+  watchCheckRunning = true;
+  try {
+    return await checkWatchersOnce(force);
+  } finally {
+    watchCheckRunning = false;
+  }
+}
+
+async function checkWatchersOnce(force) {
   const watched = await getWatched();
   const settings = await getSettings();
   const intervalMs = Math.max(1, Number(settings.watcherInterval) || 5) * 60000;
@@ -4001,7 +4180,10 @@ function getPresets() {
 function sanitizePreset(raw) {
   if (!raw || typeof raw !== 'object') return null;
   const queryId = cleanQueryId(raw.queryId);
-  const url = cleanString(raw.url, 2000);
+  /* A preset URL is opened in a tab later, so only a trade URL this extension
+     understands is kept, exactly like a history entry. */
+  const candidateUrl = cleanString(raw.url, 2000);
+  const url = parseTradeUrl(candidateUrl) ? candidateUrl : '';
   if (!queryId && !url) return null;
   return {
     id: cleanId(raw.id) || makeId('preset'),
@@ -4010,7 +4192,7 @@ function sanitizePreset(raw) {
     league: cleanText(raw.league, 80),
     queryId,
     url,
-    filters: raw.filters && typeof raw.filters === 'object' ? raw.filters : null,
+    filters: boundedObject(raw.filters),
     createdAt: Number(raw.createdAt) || Date.now(),
   };
 }
@@ -4097,7 +4279,7 @@ async function decodeTradeQuery(queryId) {
   }
   try {
     const stream = new Blob([bytes]).stream().pipeThrough(new DecompressionStream('gzip'));
-    const text = await new Response(stream).text();
+    const text = await readBoundedText(stream, MAX_DECODED_QUERY_BYTES);
     const parsed = JSON.parse(text);
     return parsed && typeof parsed === 'object' && !Array.isArray(parsed) ? parsed : null;
   } catch (error) {
@@ -4107,6 +4289,8 @@ async function decodeTradeQuery(queryId) {
 
 /* Runs a decoded query again and returns the current result ids. */
 async function runTradeSearch(game, league, query, sort) {
+  assertTradeNotBlocked();
+  await waitForTradePacing();
   assertTradeNotBlocked();
   const url = globalThis.PTC_GAMES.searchApiUrl(game, league || 'Standard');
   const response = await fetchWithTimeout(url, {
@@ -4136,6 +4320,8 @@ async function runTradeSearch(game, league, query, sort) {
 /* Reads the listing details (item, price, seller) for a set of result ids. */
 async function fetchTradeListings(game, queryId, ids) {
   if (!ids.length) return [];
+  assertTradeNotBlocked();
+  await waitForTradePacing();
   assertTradeNotBlocked();
   const url = globalThis.PTC_GAMES.fetchApiUrl(game, ids, queryId);
   const response = await fetchWithTimeout(url, { headers: { Accept: 'application/json' } }, 15000);
@@ -4240,11 +4426,11 @@ function sanitizeSearchWatch(raw) {
     game: gameOf(raw.game),
     league: cleanText(raw.league, 80),
     queryId,
-    filters: raw.filters && typeof raw.filters === 'object' ? raw.filters : null,
+    filters: boundedObject(raw.filters),
     maxPrice: Number(raw.maxPrice) || 0,
     enabled: raw.enabled !== false,
-    seen: raw.seen && typeof raw.seen === 'object' ? raw.seen : {},
-    notified: raw.notified && typeof raw.notified === 'object' ? raw.notified : {},
+    seen: boundedIdMap(raw.seen, 600),
+    notified: boundedIdMap(raw.notified, 200),
     addedAt: Number(raw.addedAt) || Date.now(),
     lastChecked: Number(raw.lastChecked) || 0,
     lastFound: Number(raw.lastFound) || 0,
@@ -4268,6 +4454,7 @@ function handleSearchWatchAdd(payload) {
       watches.unshift(watch);
     }
     await chrome.storage.local.set({ [SEARCH_WATCHES_KEY]: watches });
+    await ensureWatchAlarm();
     return { ok: true, watch, count: watches.length };
   });
 }
@@ -4277,6 +4464,7 @@ function handleSearchWatchRemove(id) {
     const watches = await getSearchWatches();
     const next = watches.filter((entry) => entry.id !== id);
     await chrome.storage.local.set({ [SEARCH_WATCHES_KEY]: next });
+    await ensureWatchAlarm();
     return { ok: true, count: next.length };
   });
 }
@@ -4290,11 +4478,12 @@ function handleSearchWatchUpdate(id, patch) {
       if (typeof patch.enabled === 'boolean') watch.enabled = patch.enabled;
       if (patch.maxPrice != null) watch.maxPrice = Number(patch.maxPrice) || 0;
       if (patch.filters !== undefined) {
-        watch.filters = patch.filters && typeof patch.filters === 'object' ? patch.filters : null;
+        watch.filters = boundedObject(patch.filters);
       }
       if (patch.name) watch.name = cleanName(patch.name);
     }
     await chrome.storage.local.set({ [SEARCH_WATCHES_KEY]: watches });
+    await ensureWatchAlarm();
     return { ok: true, watch };
   });
 }
@@ -4324,6 +4513,16 @@ async function saveSearchWatchResults(checked) {
 }
 
 async function checkSearchWatches(force) {
+  if (searchWatchCheckRunning) return { checked: 0, notified: 0, skipped: true };
+  searchWatchCheckRunning = true;
+  try {
+    return await checkSearchWatchesOnce(force);
+  } finally {
+    searchWatchCheckRunning = false;
+  }
+}
+
+async function checkSearchWatchesOnce(force) {
   const watches = await getSearchWatches();
   if (!watches.length) return { checked: 0, notified: 0 };
   const settings = await getSettings();
@@ -4732,7 +4931,7 @@ async function restorePayload(payload) {
         ...entry,
         enabled: false,
         tabId: null,
-      }));
+      })).slice(0, MAX_MULTI);
     }
     if (Array.isArray(payload.presets)) {
       updates[PRESETS_KEY] = payload.presets.map(sanitizePreset).filter(Boolean).slice(0, MAX_PRESETS);
@@ -4741,7 +4940,7 @@ async function restorePayload(payload) {
       updates[SEARCH_WATCHES_KEY] = payload.searchWatches.map(sanitizeSearchWatch).filter(Boolean).slice(0, MAX_SEARCH_WATCHES);
     }
     await chrome.storage.local.set(updates);
-    if (updates[SETTINGS_KEY]) await ensureWatchAlarm(updates[SETTINGS_KEY]);
+    await ensureWatchAlarm(updates[SETTINGS_KEY]);
     return {
       ok: true,
       items: (updates[ITEMS_KEY] || []).length,
@@ -4799,6 +4998,12 @@ function handleLegacyImport(text) {
             && entry.game === info.game
             && entry.name.toLowerCase() === part.toLowerCase());
           if (!folder) {
+            if (folders.length >= MAX_FOLDERS) {
+              /* The folder cap is reached: keep the bookmark at the root
+                 instead of growing past it. */
+              parentId = '';
+              break;
+            }
             folder = sanitizeFolder({
               id: makeId('fld'),
               parentId,
@@ -4813,6 +5018,7 @@ function handleLegacyImport(text) {
           parentId = folder.id;
         }
       }
+      if (bookmarks.length >= MAX_BOOKMARKS) break;
       if (bookmarks.some((entry) => entry.game === info.game
         && entry.queryId === info.queryId
         && (entry.league || '').toLowerCase() === info.league.toLowerCase())) continue;
@@ -4895,24 +5101,44 @@ async function pushSync() {
 async function pullSync() {
   const metaResult = await chrome.storage.sync.get(SYNC_PREFIX + 'Meta');
   const meta = metaResult[SYNC_PREFIX + 'Meta'];
-  if (!meta || !Number.isInteger(meta.chunks)) {
+  /* The chunk count is always bounded. Size and app/version are checked when
+     the metadata carries them (current format); older payloads without them
+     still pull, because rejecting them would silently lose a user's sync. */
+  const hasSize = meta && meta.size !== undefined;
+  if (!meta || !Number.isInteger(meta.chunks) || meta.chunks < 1
+    || meta.chunks > MAX_SYNC_CHUNKS
+    || (hasSize && (!Number.isInteger(meta.size) || meta.size < 1
+      || meta.size > MAX_SYNC_CHUNKS * SYNC_CHUNK
+      || meta.size <= (meta.chunks - 1) * SYNC_CHUNK
+      || meta.size > meta.chunks * SYNC_CHUNK))) {
     return { ok: false, error: 'No synced bookmarks found.' };
   }
   const keys = [];
   for (let i = 0; i < meta.chunks; i += 1) keys.push(SYNC_PREFIX + 'Chunk' + i);
   const chunks = await chrome.storage.sync.get(keys);
   const encoded = keys.map((key) => chunks[key] || '').join('');
+  if (hasSize && encoded.length !== meta.size) {
+    return { ok: false, error: 'Synced data is corrupted.' };
+  }
   let payload;
   try {
     payload = JSON.parse(base64ToUtf8(encoded));
   } catch (error) {
     return { ok: false, error: 'Synced data is corrupted.' };
   }
-  const folders = asArray(payload.folders).map(sanitizeFolder).filter(Boolean);
-  const bookmarks = asArray(payload.bookmarks).map(sanitizeBookmark).filter(Boolean);
+  if (!payload || typeof payload !== 'object' || Array.isArray(payload)
+    || (payload.app !== undefined && payload.app !== 'ptc-sync')
+    || (payload.version !== undefined && (!Number.isInteger(payload.version)
+      || payload.version < 1 || payload.version > 3))) {
+    return { ok: false, error: 'Synced data is corrupted.' };
+  }
+  const folders = asArray(payload.folders).map(sanitizeFolder).filter(Boolean)
+    .slice(0, MAX_FOLDERS);
+  const bookmarks = asArray(payload.bookmarks).map(sanitizeBookmark).filter(Boolean)
+    .slice(0, MAX_BOOKMARKS);
   const local = await getSettings();
   const settings = normalizeSettings({
-    ...payload.settings,
+    ...(payload.settings && typeof payload.settings === 'object' ? payload.settings : {}),
     discordWebhook: local.discordWebhook,
     ntfyUrl: local.ntfyUrl,
   });
@@ -5117,7 +5343,7 @@ async function migrateFilterBoxOff() {
 }
 
 ensureWatchAlarm().catch(() => {});
-restoreTradeBlock().catch(() => {});
+ensureTradeBlockRestored();
 migrateFilterBoxOff().catch(() => {});
 repairImportedBases().catch(() => {});
 

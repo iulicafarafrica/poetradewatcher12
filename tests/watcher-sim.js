@@ -148,7 +148,7 @@ function createBrowser() {
 
   const sandbox = {
     chrome, console, fetch, setTimeout, clearTimeout, setInterval, clearInterval,
-    AbortController, TextEncoder, TextDecoder, URL, URLSearchParams,
+    AbortController, TextEncoder, TextDecoder, URL, URLSearchParams, atob, btoa,
     crypto: { randomUUID: () => 'uuid-' + Math.random().toString(16).slice(2) },
   };
   sandbox.globalThis = sandbox;
@@ -477,6 +477,233 @@ function createBrowser() {
     ascendancy: { ascendancy: 'Witch', ascendancyIcon: 'https://cdn.poe2db.tw/x.webp' },
   }) + ')');
   eq(goodIcon.ascendancy.ascendancyIcon, 'https://cdn.poe2db.tw/x.webp', 'the item database icon is kept');
+
+  /* ---- the two games stay apart when an item is assigned or imported ---- */
+  const restored = await run('sanitizeRecord(' + JSON.stringify({
+    id: 'restored-1', item: { name: 'Old item' },
+    sourceUrl: 'https://www.pathofexile.com/trade/search/Standard/q1',
+  }) + ')');
+  eq(restored.game, 'poe1', 'a restored record without a game takes it from its source page');
+
+  await run('chrome.storage.local.set({ collections: ' + JSON.stringify([
+    { id: 'c-poe1', name: 'PoE 1 build', game: 'poe1' },
+    { id: 'c-poe2', name: 'PoE 2 build', game: 'poe2' },
+  ]) + ', savedItems: ' + JSON.stringify([
+    { id: 'item-poe1', game: 'poe1', collectionId: '', item: { name: 'PoE 1 item' } },
+    { id: 'item-poe2', game: 'poe2', collectionId: '', item: { name: 'PoE 2 item' } },
+  ]) + ' })');
+  const crossMove = await run('handleItemMove("item-poe1", "c-poe2")');
+  ok(!crossMove.ok && /other game/.test(crossMove.error), 'a PoE 1 item is not moved into a PoE 2 build');
+  eq((store.savedItems.find((entry) => entry.id === 'item-poe1') || {}).collectionId || '', '',
+    'and the refused move leaves the item unsorted');
+  const sameMove = await run('handleItemMove("item-poe1", "c-poe1")');
+  ok(sameMove.ok, 'the same item can be moved into a PoE 1 build');
+  eq((store.savedItems.find((entry) => entry.id === 'item-poe1') || {}).collectionId, 'c-poe1',
+    'and it lands there');
+
+  const badImport = await run('handleTargetImport(' + JSON.stringify({
+    collectionId: 'c-poe2', game: 'poe1', league: 'Standard',
+    items: [{ id: 'gear-poe1', item: { typeLine: 'PoE 1 gear' } }],
+  }) + ')');
+  ok(!badImport.ok && /other game/.test(badImport.error), 'PoE 1 gear is not imported into a PoE 2 build');
+  ok(!(store.savedItems || []).some((entry) => entry.id === 'gear-poe1'), 'and nothing is saved from that import');
+  const goodImport = await run('handleTargetImport(' + JSON.stringify({
+    collectionId: 'c-poe1', game: 'poe1', league: 'Standard',
+    items: [{ id: 'gear-poe1', item: { typeLine: 'PoE 1 gear' } }],
+  }) + ')');
+  ok(goodImport.ok && goodImport.saved === 1, 'the same gear imports into a PoE 1 build');
+  eq((store.savedItems.find((entry) => entry.id === 'gear-poe1') || {}).targetOf, 'c-poe1',
+    'as gear of that build');
+
+  /* ---- storage bounds: records, folders and sync metadata stay capped ---- */
+  const deepValue = { a: { b: { c: { d: { e: { f: { g: { h: 'too deep' } } } } } } } };
+  const boundedRecord = await run('sanitizeRecord(' + JSON.stringify({
+    id: 'bounded-1',
+    item: {
+      name: 'X',
+      explicitMods: Array.from({ length: 1500 }, (_, i) => 'm' + i),
+      deep: deepValue,
+    },
+    listing: { price: { amount: 1 } },
+  }) + ')');
+  eq(boundedRecord.item.explicitMods.length, 1000, 'a nested array is cut at the bound');
+  eq(boundedRecord.item.deep.a.b.c.d.e.f.g, null, 'and a nested object past the depth bound is dropped');
+  const boundedWatch = await run('sanitizeSearchWatch(' + JSON.stringify({
+    queryId: 'q',
+    seen: Object.fromEntries(Array.from({ length: 700 }, (_, i) => ['id' + i, i])),
+    notified: Object.fromEntries(Array.from({ length: 250 }, (_, i) => ['n' + i, i])),
+    filters: { tags: Array.from({ length: 1005 }, (_, i) => i) },
+  }) + ')');
+  eq(Object.keys(boundedWatch.seen).length, 600, 'a seen map is cut to 600 entries');
+  eq(Object.keys(boundedWatch.notified).length, 200, 'a notified map is cut to 200 entries');
+  eq(boundedWatch.filters.tags.length, 1000, 'and filter arrays are bounded too');
+
+  const duplicateFolders = [{ id: 'dup-root', name: 'Root', parentId: '', game: 'poe2', order: 0 },
+    { id: 'dup-child', name: 'Child', parentId: 'dup-root', game: 'poe2', order: 0 }];
+  for (let i = 2; i < 499; i += 1) {
+    duplicateFolders.push({ id: 'f' + i, name: 'F' + i, parentId: '', game: 'poe2', order: i });
+  }
+  await run('chrome.storage.local.set({ bookmarkFolders: ' + JSON.stringify(duplicateFolders)
+    + ', bookmarks: [] })');
+  const dupFolders = await run('handleFolderDuplicate("dup-root")');
+  ok(!dupFolders.ok, 'duplicating a subtree that would pass the folder cap is refused');
+  eq((store.bookmarkFolders || []).length, 499, 'and nothing is written');
+
+  const manyBookmarks = [{ id: 'bm-root', folderId: 'dup-root', game: 'poe2', queryId: 'q0', league: 'Standard' }];
+  for (let i = 1; i < 2000; i += 1) {
+    manyBookmarks.push({ id: 'bm' + i, folderId: '', game: 'poe2', queryId: 'q' + i, league: 'Standard' });
+  }
+  await run('chrome.storage.local.set({ bookmarkFolders: [{ id: "dup-root", name: "Root", parentId: "", game: "poe2" }], bookmarks: '
+    + JSON.stringify(manyBookmarks) + ' })');
+  const dupBookmarks = await run('handleFolderDuplicate("dup-root")');
+  ok(!dupBookmarks.ok, 'and so is a duplicate that would pass the bookmark cap');
+  eq((store.bookmarks || []).length, 2000, 'with the bookmarks also untouched');
+
+  const legacyLines = [];
+  for (let i = 0; i < 505; i += 1) {
+    legacyLines.push('[LegacyFolder' + i + '] Item' + i
+      + ' https://www.pathofexile.com/trade/search/Standard/legacy' + i);
+  }
+  await run('chrome.storage.local.set({ bookmarkFolders: [], bookmarks: [] })');
+  const legacy = await run('handleLegacyImport(' + JSON.stringify(legacyLines.join('\n')) + ')');
+  ok(legacy.ok, 'the legacy text import still works');
+  eq((store.bookmarkFolders || []).length, 500, 'but it stops creating folders at the cap');
+  eq((store.bookmarks || []).length, 505, 'and keeps the bookmarks at the root');
+
+  const restoredMulti = await run('restorePayload({ multiLive: Array.from({ length: 60 }, (_, i) => ('
+    + '{ id: "ml" + i, game: "poe2", league: "Standard", queryId: "q" + i })) })');
+  ok(restoredMulti.ok, 'a restore with live searches works');
+  eq((store.multiLive || []).length, 50, 'and the live searches are cut to the cap');
+
+  await run('chrome.storage.sync.get = async () => ({ ptcSyncMeta: { chunks: 999999999, size: 1 } })');
+  const pulledBad = await run('pullSync()');
+  ok(!pulledBad.ok, 'a corrupt sync meta with an absurd chunk count is refused');
+  const syncPayload = {
+    app: 'ptc-sync', version: 3,
+    folders: Array.from({ length: 510 }, (_, i) => ({ id: 'sf' + i, name: 'F' + i, parentId: '', game: 'poe2' })),
+    bookmarks: [], settings: {},
+  };
+  const syncEncoded = Buffer.from(JSON.stringify(syncPayload), 'utf8').toString('base64');
+  const syncMeta = { version: 3, chunks: Math.ceil(syncEncoded.length / 4000), size: syncEncoded.length };
+  const syncChunks = [];
+  for (let i = 0; i < syncEncoded.length; i += 4000) syncChunks.push(syncEncoded.slice(i, i + 4000));
+  await run('chrome.storage.sync.get = (keys) => {'
+    + ' const meta = ' + JSON.stringify(syncMeta) + ';'
+    + ' const parts = ' + JSON.stringify(syncChunks) + ';'
+    + ' if (!Array.isArray(keys)) return Promise.resolve({ ptcSyncMeta: meta });'
+    + ' const out = {}; keys.forEach((key, i) => { out[key] = parts[i] || ""; });'
+    + ' return Promise.resolve(out); }');
+  const pulled = await run('pullSync()');
+  ok(pulled.ok, 'a well-formed sync payload still pulls' + (pulled && pulled.error ? ' [' + pulled.error + ']' : ''));
+  eq(pulled.folders, 500, 'and its folders are cut to the cap');
+
+  const legacySyncEncoded = Buffer.from(JSON.stringify({
+    folders: [{ id: 'legacy-f', name: 'Legacy', parentId: '', game: 'poe2' }],
+    bookmarks: [], settings: {},
+  }), 'utf8').toString('base64');
+  await run('chrome.storage.sync.get = (keys) => {'
+    + ' const meta = { chunks: 1 }; const part = ' + JSON.stringify(legacySyncEncoded) + ';'
+    + ' if (!Array.isArray(keys)) return Promise.resolve({ ptcSyncMeta: meta });'
+    + ' const out = {}; keys.forEach((key) => { out[key] = part; });'
+    + ' return Promise.resolve(out); }');
+  const pulledLegacy = await run('pullSync()');
+  ok(pulledLegacy.ok && pulledLegacy.folders === 1,
+    'an older sync payload without size/app metadata still pulls');
+
+  /* ---- overlapping checks and the trade pacing slot ---- */
+  await run('chrome.storage.local.set({ watchedItems: [], ptcPriceCache: {} })');
+  await run('handleWatchAdd(' + JSON.stringify(record) + ')');
+  state.fetchMode = 'available';
+  const firstCheck = run('checkWatchers(true)');
+  const overlapCheck = await run('checkWatchers(true)');
+  eq(overlapCheck.skipped, true, 'a second watcher check while one runs is skipped');
+  await firstCheck;
+
+  await run('chrome.storage.local.set({ ptcSearchWatches: ' + JSON.stringify([{
+    id: 'sw-overlap', name: 'watch', enabled: true, game: 'poe2', league: 'Forbidden Rites',
+    queryId: 'not-a-query', lastChecked: 0, seen: {}, notified: {},
+  }]) + ' })');
+  const firstSearchCheck = run('checkSearchWatches(true)');
+  const overlapSearchCheck = await run('checkSearchWatches(true)');
+  eq(overlapSearchCheck.skipped, true, 'and so is a second search-watch check');
+  await firstSearchCheck;
+
+  await run('lastTradeSearchAt = 0; nextTradeRequestAt = 0;');
+  const pacingStarted = Date.now();
+  await Promise.all([run('tradeSearchThrottle()'), run('tradeSearchThrottle()')]);
+  ok(Date.now() - pacingStarted >= 4900, 'two concurrent throttles reserve separate slots instead of waking together');
+
+  state.fetchCalls = 0;
+  state.fetchMode = 'available';
+  await run('nextTradeRequestAt = Date.now() + 1200;');
+  const headerPacingStarted = Date.now();
+  await run('runTradeSearch("poe2", "Forbidden Rites", { status: { option: "available" } }, { price: "asc" })');
+  ok(Date.now() - headerPacingStarted >= 1100 && state.fetchCalls === 1,
+    'a trade search waits for the header pacing before it sends');
+  await run('nextTradeRequestAt = 0;');
+
+  /* ---- hard ends: duplicated import ids, preset URLs, icon memory, alarms ---- */
+  await run('chrome.storage.local.set({ collections: ' + JSON.stringify([
+    { id: 'c-lot4', name: 'Lot 4 build', game: 'poe1' },
+  ]) + ', savedItems: [] })');
+  const dupEntry = {
+    id: 'gear-dup',
+    item: {
+      baseType: 'Vaal Regalia', typeLine: 'Vaal Regalia', slot: 'Body Armour',
+      itemClass: 'Body Armours', ilvl: 86,
+      explicitMods: ['+80 to maximum Life', 'x'.repeat(500), { description: '+40% to Chaos Resistance' }],
+    },
+    stats: { life: 80, mana: 10, ilvl: 86, evil: { nested: true } },
+  };
+  const dupImport = await run('handleTargetImport(' + JSON.stringify({
+    collectionId: 'c-lot4', game: 'poe1', league: 'Standard', items: [dupEntry, dupEntry],
+  }) + ')');
+  eq(dupImport.saved, 1, 'the same imported gear twice in one payload is saved once');
+  eq((store.savedItems || []).filter((entry) => entry.id === 'gear-dup').length, 1,
+    'and stored once');
+  const lot4Gear = ((store.collections || []).find((entry) => entry.id === 'c-lot4') || {}).gear || [];
+  eq(lot4Gear.length, 1, 'the build gear list follows the saved record');
+  eq(lot4Gear[0].mods.length, 3, 'with its modifier lines');
+  ok(lot4Gear[0].mods[1].length <= 400, 'bounded in length');
+  eq(Object.keys(lot4Gear[0].stats).sort(), ['ilvl', 'life', 'mana'],
+    'and with only the known numeric stats');
+
+  const badPreset = await run('sanitizePreset({ queryId: "", url: "https://evil.example/phish" })');
+  eq(badPreset, null, 'a preset with only a foreign URL is nothing to save');
+  const strippedPreset = await run('sanitizePreset({ queryId: "q1", url: "https://evil.example/phish" })');
+  eq(strippedPreset.url, '', 'a foreign preset URL is dropped, the query id stays');
+  const goodPreset = await run('sanitizePreset({ queryId: "q1", url: "https://www.pathofexile.com/trade/search/Standard/q1" })');
+  eq(goodPreset.url, 'https://www.pathofexile.com/trade/search/Standard/q1', 'a trade preset URL is kept');
+
+  const memoSize = await run('(function () { iconMemo.clear();'
+    + ' for (let i = 0; i < 650; i += 1) iconMemo.set("k" + i, "icon" + i);'
+    + ' trimIconMemo(); return iconMemo.size; })()');
+  eq(memoSize, 600, 'the icon memo is trimmed in memory, not only when stored');
+  eq(await run('iconMemo.has("k649") && !iconMemo.has("k0")'), true, 'keeping the newest entries');
+
+  await run('chrome.storage.local.set({ watchedItems: [], ptcSearchWatches: [] })');
+  await run('ensureWatchAlarm()');
+  ok(!alarms.has('ptc-watch-check') && !alarms.has('ptc-search-watch'),
+    'with nothing to check, no alarm is left scheduled');
+  await run('handleWatchAdd(' + JSON.stringify(record) + ')');
+  ok(alarms.has('ptc-watch-check') && !alarms.has('ptc-search-watch'),
+    'adding a watcher schedules only its alarm');
+  await run('handleWatchRemove("listing-1")');
+  ok(!alarms.has('ptc-watch-check'), 'and removing the last watcher clears it again');
+
+  await run('tradeBlockRestorePromise = null; tradeBlockedUntil = 0;'
+    + ' chrome.storage.local.set({ ptcTradeBlockedUntil: Date.now() + 60000 })');
+  await run('ensureTradeBlockRestored()');
+  ok(await run('tradeBlockRemaining() > 0'), 'the persisted trade block is restored before pacing decisions');
+
+  const boundedRead = await run('(async () => { const enc = new TextEncoder();'
+    + ' const parts = [enc.encode("a".repeat(600000)), enc.encode("b".repeat(600000))]; let i = 0;'
+    + ' const stream = { getReader: () => ({'
+    + ' read: async () => (i < parts.length ? { done: false, value: parts[i++] } : { done: true }),'
+    + ' cancel: async () => {}, releaseLock: () => {} }) };'
+    + ' try { await readBoundedText(stream, 1000000); return "not thrown"; }'
+    + ' catch (error) { return error.message; } })()');
+  eq(boundedRead, 'Response is too large.', 'a streamed body stops as soon as it passes the bound');
 
   console.log('PASS ' + passed + ' assertions');
 })().catch((error) => {
