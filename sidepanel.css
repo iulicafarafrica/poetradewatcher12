@@ -2246,6 +2246,47 @@ textarea {
   border-radius: 14px;
 }
 
+/* Closer to the approved mockup: serif item names, the list price in the
+   card's top-right corner (under the "Open for details" marker, which stays),
+   and the two-line wordmark at matched sizes. */
+[data-theme="graphite"] .wordmark-main {
+  font-size: 11px;
+  letter-spacing: 0.18em;
+}
+
+[data-theme="graphite"] .wordmark-sub {
+  font-size: 10px;
+  letter-spacing: 0.2em;
+}
+
+[data-theme="graphite"] .card-name,
+[data-theme="graphite"] .hero-name,
+[data-theme="graphite"] .tt-name,
+[data-theme="graphite"] .tt-type {
+  font-family: 'Cinzel', 'Trajan Pro', Georgia, 'Times New Roman', serif;
+}
+
+[data-theme="graphite"] .card {
+  padding: 14px;
+}
+
+[data-theme="graphite"] .hero {
+  padding: 14px;
+}
+
+[data-theme="graphite"] .card .tag.price {
+  position: absolute;
+  top: 32px;
+  right: 12px;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  color: var(--text);
+  font-size: 13px;
+  font-weight: 700;
+  white-space: nowrap;
+}
+
 [data-theme="graphite"] .mini-btn,
 [data-theme="graphite"] .ghost-btn,
 [data-theme="graphite"] .primary-btn,

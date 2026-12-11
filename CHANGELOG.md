@@ -1,5 +1,12 @@
 # Poe Trade Watcher — Changelog
 
+## 2.9.64
+
+Graphite Royale, aligned with the mockup it was approved from.
+
+### Changed
+- **Item names use Cinzel** in list cards, the detail hero and the item tooltip (rarity colours unchanged), **the list price moves to the card's top-right corner** under the existing "Open for details" marker, and the two wordmark lines share one size. Graphite theme only; nothing removed.
+
 ## 2.9.63
 
 The same shield everywhere now.
