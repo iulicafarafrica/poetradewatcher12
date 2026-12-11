@@ -1,5 +1,12 @@
 # Poe Trade Watcher — Changelog
 
+## 2.9.65
+
+The icon background is transparent again.
+
+### Fixed
+- **The 2.9.63 icon PNGs had an opaque white background** (the rasterisation capture filled it), which showed as a white square behind the shield in the empty state. The PNGs are re-rasterised with a transparent background; corners verified at alpha 0 at every size.
+
 ## 2.9.64
 
 Graphite Royale, aligned with the mockup it was approved from.
