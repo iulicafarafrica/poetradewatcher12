@@ -16,9 +16,9 @@
 :root {
   --font: "Segoe UI", system-ui, -apple-system, "Helvetica Neue", sans-serif;
   --font-mono: "Cascadia Mono", Consolas, "SF Mono", ui-monospace, monospace;
-  --radius-sm: 6px;
-  --radius: 9px;
-  --radius-lg: 13px;
+  --radius-sm: 8px;
+  --radius: 12px;
+  --radius-lg: 16px;
 }
 
 :root,
@@ -118,18 +118,18 @@
   color-scheme: dark;
 
   /* surfaces */
-  --bg: #101216;
-  --surface: #171b21;
-  --surface-2: #1e232b;
-  --surface-3: #262c35;
-  --surface-sunken: #0d1015;
-  --surface-raised: #1b1f26;
+  --bg: #0b0d10;
+  --surface: #15181e;
+  --surface-2: #1c2129;
+  --surface-3: #262e38;
+  --surface-sunken: #080a0d;
+  --surface-raised: #191e26;
   --overlay: rgba(3, 5, 8, 0.66);
 
   /* borders */
-  --line: #2b323d;
+  --line: #2a313d;
   --line-soft: rgba(255, 255, 255, 0.06);
-  --line-strong: #46505f;
+  --line-strong: #4b5768;
 
   /* text */
   --text: #eef1f6;
@@ -192,8 +192,8 @@
   --shadow-2: 0 18px 48px rgba(0, 0, 0, 0.56);
   --shadow-icon: 0 2px 8px rgba(0, 0, 0, 0.45);
   --scroll-thumb: #3d4552;
-  --topbar-bg: rgba(16, 18, 22, 0.9);
-  --tabs-bg: rgba(16, 18, 22, 0.94);
+  --topbar-bg: rgba(11, 13, 16, 0.92);
+  --tabs-bg: rgba(11, 13, 16, 0.95);
 }
 
 /* -------------------------------------------------------------- */

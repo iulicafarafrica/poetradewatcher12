@@ -1,5 +1,15 @@
 # Poe Trade Watcher — Changelog
 
+## 2.9.66
+
+Graphite Royale, properly this time: the redesign is in the shared components, not only in theme tokens.
+
+### Changed
+- **Panel chrome rebuilt**: layered graphite background with a warm top glow, taller topbar with a gold hairline, a larger shield mark, circular bordered header buttons and a pill coffee button.
+- **Context and tabs**: the game switch is an inset pill tray with a raised active segment, the league pill matches it, and the active tab is white text over a gold rule.
+- **Cards and detail**: larger radii and padding, vertical surface gradients, a full warm-gold inset edge, double-ring icon slots, Cinzel item/build/watcher names, pill tags, the price in the card's top-right corner, bevelled action buttons, and a gold-ruled tooltip header.
+- **Every other view follows**: builds, watchers, tools, import and settings share the same panels, inputs and buttons. Visual only — no markup, behaviour, storage or permissions changed, and nothing was removed.
+
 ## 2.9.65
 
 The icon background is transparent again.
