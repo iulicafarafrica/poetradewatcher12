@@ -47,7 +47,7 @@ const DEFAULT_SETTINGS = globalThis.PTC_SETTINGS
     defaultGame: 'poe2',
     fallbackLeague: { poe2: '' },
     textSize: 'large',
-    theme: 'graphite',
+    theme: 'obsidian',
     priceDisplay: 'divine-exalted',
     showConversions: true,
     showIgn: true,
@@ -75,7 +75,8 @@ const DEFAULT_SETTINGS = globalThis.PTC_SETTINGS
 const THEMES = [
   { id: 'auto', name: 'Match system', swatch: ['#11141b', '#5b8cff', '#e4e9f1'] },
   { id: 'midnight', name: 'Midnight', swatch: ['#11141b', '#262d3a', '#5b8cff'] },
-  { id: 'graphite', name: 'Obsidian', swatch: ['#0a0908', '#1a150f', '#d8b56a'] },
+  { id: 'obsidian', name: 'Obsidian', swatch: ['#100e0c', '#26221e', '#d2ad62'] },
+  { id: 'graphite', name: 'Graphite', swatch: ['#131315', '#2a2a2f', '#7fb3e8'] },
   { id: 'ember', name: 'Ember', swatch: ['#16110d', '#312823', '#ff9a4d'] },
   { id: 'forest', name: 'Forest', swatch: ['#0f1512', '#27332c', '#a8d95a'] },
   { id: 'daylight', name: 'Daylight', swatch: ['#e4e9f1', '#fbfcfe', '#2f6bdd'] },
@@ -818,6 +819,15 @@ function marketHint(rec) {
   return null;
 }
 
+/* The first two explicit modifiers, shown under the item type on a card. */
+function cardModLines(rec) {
+  try {
+    return explicitModLines(rec).slice(0, 2).map((line) => String(line).replace(/\s+/g, ' ').trim()).filter(Boolean);
+  } catch (error) {
+    return [];
+  }
+}
+
 function buildCard(rec) {
   const card = el('button', 'card'
     + (isBlacklisted(rec) ? ' blacklisted' : ''));
@@ -830,6 +840,12 @@ function buildCard(rec) {
   const named = displayName(rec);
   body.appendChild(el('div', 'card-name r-' + rarityInfo(rec)[0], named.name));
   if (named.type) body.appendChild(el('div', 'card-type', named.type));
+  const modLines = cardModLines(rec);
+  if (modLines.length) {
+    const mods = el('div', 'card-mods');
+    modLines.forEach((line) => mods.appendChild(el('div', 'card-mod', line)));
+    body.appendChild(mods);
+  }
 
   const tags = el('div', 'card-tags');
   if (rec.priceText) tags.appendChild(el('span', 'tag price', rec.priceText));

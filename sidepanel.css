@@ -2185,10 +2185,9 @@ textarea {
 }
 
 /*
- * Obsidian Reliquary: warm near-black, hairline gold, corner ticks and stamped
- * prices. Everything the player reads is sans-serif; the wordmark keeps Cinzel
- * as the one display face. Every control keeps its place and behaviour, and the
- * block is scoped to the graphite theme so the other themes keep their look.
+ * Graphite Royale: the graphite theme, refined. Visual only - every control
+ * keeps its place and behaviour; only surfaces, radii and emphasis change.
+ * Scoped to the graphite theme so the other themes keep their own character.
  */
 [data-theme="graphite"] .icon-btn {
   border: 1px solid var(--line);
@@ -2199,27 +2198,22 @@ textarea {
 
 [data-theme="graphite"] .support-btn {
   border-radius: 999px;
-  background: rgba(0, 0, 0, 0.3);
+  background: rgba(0, 0, 0, 0.28);
 }
 
 [data-theme="graphite"] .game-switch {
   border-radius: 999px;
   padding: 3px;
-  background: var(--surface-sunken);
 }
 
 [data-theme="graphite"] .game-option {
   border-radius: 999px;
   padding: 6px 12px;
-  font-family: var(--font);
-  font-size: 11.5px;
-  font-weight: 600;
-  letter-spacing: 0;
 }
 
 [data-theme="graphite"] .game-option.active {
-  background: var(--accent);
-  color: var(--on-accent);
+  background: var(--surface-3);
+  color: var(--text);
   box-shadow: var(--shadow-1);
 }
 
@@ -2228,241 +2222,93 @@ textarea {
   background: var(--surface-sunken);
 }
 
-[data-theme="graphite"] .tab {
-  padding: 10px 5px 9px;
-  font-size: 9.5px;
-  font-weight: 700;
-  letter-spacing: 0.06em;
-  text-transform: uppercase;
-}
-
-[data-theme="graphite"] .tabs {
-  gap: 2px;
-}
-
 [data-theme="graphite"] .tab.active {
   color: var(--text);
 }
 
 [data-theme="graphite"] .tab.active::after {
-  background: var(--accent);
+  background: var(--warm);
 }
 
 [data-theme="graphite"] #search,
 [data-theme="graphite"] #bookmarkSearch,
 [data-theme="graphite"] #sort {
-  border-radius: 3px;
+  border-radius: 10px;
   background: var(--surface-sunken);
 }
 
 [data-theme="graphite"] body {
   background:
-    radial-gradient(860px 320px at 50% -170px, rgba(216, 181, 106, 0.1), transparent 65%),
-    linear-gradient(180deg, #13100c, #0d0b08 55%, #080706);
+    radial-gradient(900px 320px at 50% -160px, var(--warm-tint), transparent 65%),
+    linear-gradient(180deg, #15181d, #101216 55%, #0b0d10);
 }
 
 [data-theme="graphite"] .topbar {
-  border-bottom: 3px double var(--accent-line);
-}
-
-[data-theme="graphite"] .chip {
-  border-radius: 2px;
-  background: transparent;
-  font-size: 11px;
-}
-
-[data-theme="graphite"] .chip.active {
-  background: var(--accent-tint);
+  border-bottom-color: var(--warm-line);
 }
 
 [data-theme="graphite"] .card {
-  position: relative;
-  gap: 12px;
-  padding: 12px;
-  border-radius: 3px;
-  background: linear-gradient(180deg, #1a150f, #14110c 70%);
-  box-shadow: inset 0 1px 0 rgba(255, 235, 190, 0.05);
-}
-
-/* Corner ticks, drawn as eight thin gradients: the archival label look. */
-[data-theme="graphite"] .card::before {
-  content: "";
-  position: absolute;
-  inset: 5px;
-  pointer-events: none;
-  opacity: 0.6;
-  background:
-    linear-gradient(var(--accent), var(--accent)) left top / 9px 1px no-repeat,
-    linear-gradient(var(--accent), var(--accent)) left top / 1px 9px no-repeat,
-    linear-gradient(var(--accent), var(--accent)) right top / 9px 1px no-repeat,
-    linear-gradient(var(--accent), var(--accent)) right top / 1px 9px no-repeat,
-    linear-gradient(var(--accent), var(--accent)) left bottom / 9px 1px no-repeat,
-    linear-gradient(var(--accent), var(--accent)) left bottom / 1px 9px no-repeat,
-    linear-gradient(var(--accent), var(--accent)) right bottom / 9px 1px no-repeat,
-    linear-gradient(var(--accent), var(--accent)) right bottom / 1px 9px no-repeat;
+  border-radius: 14px;
+  background: linear-gradient(180deg, var(--surface-2), var(--surface));
+  box-shadow: inset 3px 0 0 var(--warm);
 }
 
 [data-theme="graphite"] .card:hover {
-  border-color: var(--accent-line);
-  background: linear-gradient(180deg, #211a12, #19140e 70%);
-  box-shadow: 0 10px 26px rgba(0, 0, 0, 0.35), inset 0 1px 0 rgba(255, 235, 190, 0.07);
+  box-shadow: var(--shadow-1), inset 3px 0 0 var(--warm);
 }
 
 [data-theme="graphite"] .card-icon,
 [data-theme="graphite"] .hero-icon {
   border-color: var(--warm-line);
-  border-radius: 3px;
   background: radial-gradient(circle at 35% 25%, var(--surface-3), var(--surface-sunken) 75%);
   box-shadow: inset 0 0 0 2px var(--surface-sunken), inset 0 0 0 3px var(--warm-line);
 }
 
-[data-theme="graphite"] .card-name {
-  font-family: var(--font);
-  font-size: 14px;
-  font-weight: 600;
-  line-height: 1.35;
-  letter-spacing: 0;
-}
-
-/* The price stamp is reserved once, at the name, instead of shrinking the whole
-   card body (which used to wrap every name after two words). */
-[data-theme="graphite"] .card.has-more .card-body {
-  padding-right: 0;
-}
-
-[data-theme="graphite"] .card.has-more .card-name,
-[data-theme="graphite"] .card.has-more .card-type {
-  padding-right: 94px;
-}
-
-[data-theme="graphite"] .card-more {
-  font-size: 8.5px;
-  font-weight: 600;
-  letter-spacing: 0.08em;
-  color: var(--muted);
-}
-
-[data-theme="graphite"] .tag {
-  padding: 2px 6px;
-  border-radius: 2px;
-  font-size: 10px;
-  letter-spacing: 0.05em;
-  text-transform: uppercase;
-}
-
-[data-theme="graphite"] .tag.price {
-  letter-spacing: 0;
-  text-transform: none;
-}
-
-[data-theme="graphite"] .card .tag.price {
-  position: absolute;
-  top: 30px;
-  right: 10px;
-  padding: 1px 6px;
-  border: 1px solid #5c4a26;
-  border-radius: 2px;
-  background: #1c160d;
-  color: #f0d08a;
-  font-size: 12.5px;
-  font-weight: 700;
-  white-space: nowrap;
-}
-
-[data-theme="graphite"] .card-meta {
-  font-size: 11px;
-}
-
 [data-theme="graphite"] .hero {
   position: relative;
-  padding: 12px;
-  border-radius: 4px;
-  background: linear-gradient(180deg, #1a150f, #14110c);
-  box-shadow: inset 0 1px 0 rgba(255, 235, 190, 0.05);
+  border-radius: 14px;
+  background: linear-gradient(180deg, var(--surface-2), var(--surface));
+  box-shadow: inset 3px 0 0 var(--warm);
 }
 
+/* The price sits in the hero's top-right corner, as in the mockup, instead of
+   travelling with the tag row underneath the name. */
 [data-theme="graphite"] .hero-text {
   padding-right: 104px;
-}
-
-[data-theme="graphite"] .hero-name {
-  font-family: var(--font);
-  font-size: 19px;
-  font-weight: 600;
-  line-height: 1.25;
-  letter-spacing: 0;
 }
 
 [data-theme="graphite"] .hero .tag.price {
   position: absolute;
   top: 12px;
-  right: 12px;
-  padding: 1px 6px;
-  border: 1px solid #5c4a26;
-  border-radius: 2px;
-  background: #1c160d;
-  color: #f0d08a;
+  right: 14px;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  color: var(--text);
   font-size: 13px;
   font-weight: 700;
-  letter-spacing: 0;
-  text-transform: none;
   white-space: nowrap;
 }
 
 [data-theme="graphite"] .action {
-  min-height: 32px;
-  padding: 8px 10px;
-  border-radius: 3px;
-  background: #14110c;
-  font-size: 10.5px;
-  font-weight: 600;
-  letter-spacing: 0.05em;
-  text-transform: uppercase;
-}
-
-[data-theme="graphite"] .action:hover {
-  background: var(--accent-tint);
-  color: var(--accent-text);
-}
-
-[data-theme="graphite"] .action.primary {
-  background: var(--accent);
-  border-color: var(--accent);
-  color: var(--on-accent);
-}
-
-[data-theme="graphite"] .action.primary:hover {
-  background: var(--accent-text);
-  border-color: var(--accent-text);
-  color: var(--on-accent);
-  filter: none;
-}
-
-[data-theme="graphite"] .back-btn {
-  border-radius: 3px;
-  background: var(--surface-2);
-}
-
-/* Site names are brands, not labels: "poe2db" must not become "POE2DB". */
-[data-theme="graphite"] .wiki-links .action {
-  text-transform: none;
-  letter-spacing: 0;
-  font-size: 11.5px;
+  min-height: 30px;
+  border-radius: 10px;
+  background: var(--surface-sunken);
+  font-size: 12px;
 }
 
 [data-theme="graphite"] .tool-card {
-  border-radius: 3px;
-  background: linear-gradient(180deg, #1a150f, #14110c);
-  box-shadow: inset 0 1px 0 rgba(255, 235, 190, 0.05);
+  border-radius: 14px;
+  background: linear-gradient(180deg, var(--surface-2), var(--surface));
 }
 
 [data-theme="graphite"] .assign-row {
-  border-radius: 3px;
+  border-radius: 10px;
   background: var(--surface-sunken);
 }
 
 [data-theme="graphite"] .poe-tt {
-  border-radius: 4px;
+  border-radius: 14px;
   background: linear-gradient(180deg, var(--surface-sunken), var(--bg));
 }
 
@@ -2471,16 +2317,13 @@ textarea {
   padding-bottom: 9px;
 }
 
-[data-theme="graphite"] .tt-name,
-[data-theme="graphite"] .tt-type {
-  font-family: var(--font);
-  letter-spacing: 0;
-}
-
 [data-theme="graphite"] .price-history {
-  border-radius: 4px;
+  border-radius: 14px;
 }
 
+/* Closer to the approved mockup: serif item names, the list price in the
+   card's top-right corner (under the "Open for details" marker, which stays),
+   and the two-line wordmark at matched sizes. */
 [data-theme="graphite"] .wordmark-main {
   font-size: 14px;
   letter-spacing: 0.16em;
@@ -2491,11 +2334,39 @@ textarea {
   letter-spacing: 0.2em;
 }
 
+[data-theme="graphite"] .card-name,
+[data-theme="graphite"] .hero-name,
+[data-theme="graphite"] .tt-name,
+[data-theme="graphite"] .tt-type {
+  font-family: 'Cinzel', 'Trajan Pro', Georgia, 'Times New Roman', serif;
+}
+
+[data-theme="graphite"] .card {
+  padding: 14px;
+}
+
+[data-theme="graphite"] .hero {
+  padding: 14px;
+}
+
+[data-theme="graphite"] .card .tag.price {
+  position: absolute;
+  top: 32px;
+  right: 12px;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  color: var(--text);
+  font-size: 13px;
+  font-weight: 700;
+  white-space: nowrap;
+}
+
 [data-theme="graphite"] .mini-btn,
 [data-theme="graphite"] .ghost-btn,
 [data-theme="graphite"] .primary-btn,
 [data-theme="graphite"] .modal-input {
-  border-radius: 3px;
+  border-radius: 10px;
 }
 
 [data-theme="graphite"] .modal-input {

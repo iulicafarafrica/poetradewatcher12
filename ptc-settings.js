@@ -16,7 +16,7 @@
   'use strict';
 
   const TEXT_SIZES = ['small', 'medium', 'large', 'xlarge'];
-  const THEMES = ['auto', 'midnight', 'graphite', 'ember', 'forest', 'daylight', 'sand'];
+  const THEMES = ['auto', 'obsidian', 'midnight', 'graphite', 'ember', 'forest', 'daylight', 'sand'];
   const PRICE_DISPLAYS = ['divine-exalted', 'divine', 'chaos', 'exalted'];
   const WATCH_INTERVALS = [1, 2, 5, 10, 15, 30, 60];
 
@@ -26,7 +26,7 @@
     fallbackLeague: { poe2: '', poe1: '' },
     leagueMode: 'auto',
     textSize: 'large',
-    theme: 'graphite',
+    theme: 'obsidian',
 
     /* results */
     priceDisplay: 'divine-exalted',

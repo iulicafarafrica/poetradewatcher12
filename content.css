@@ -39,12 +39,12 @@
   display: inline-flex;
   align-items: center;
   gap: 4px;
-  padding: 3px 7px;
-  border: 1px solid #39456e;
+  padding: 6px 10px;
+  border: 1px solid #3a342c;
   border-radius: 4px;
-  background: rgba(13, 16, 23, 0.94);
-  color: #aab8ea;
-  font: 600 11px/1 "Segoe UI", system-ui, -apple-system, sans-serif;
+  background: rgba(16, 14, 12, 0.94);
+  color: #bdb4a5;
+  font: 600 12px/1 "Segoe UI", system-ui, -apple-system, sans-serif;
   letter-spacing: 0.2px;
   cursor: pointer;
   user-select: none;
@@ -52,13 +52,13 @@
 }
 
 .ptc-row-btn:hover {
-  background: #1b2237;
-  color: #c6d1f7;
-  border-color: #6d8cff;
+  background: #1c1916;
+  color: #f1e6c8;
+  border-color: #d2ad62;
 }
 
 .ptc-row-btn:focus-visible {
-  outline: 2px solid #6d8cff;
+  outline: 2px solid #d2ad62;
   outline-offset: 1px;
 }
 
@@ -75,31 +75,31 @@
 }
 
 .ptc-save.is-saved {
-  background: #6d8cff;
-  color: #0b1020;
-  border-color: #8ea6ff;
+  background: #d2ad62;
+  color: #14100a;
+  border-color: #e0c07a;
 }
 
 .ptc-watch {
-  border-color: #39415c;
-  color: #9aa3b8;
+  border-color: #3a342c;
+  color: #9a9183;
 }
 
 .ptc-watch.is-watched {
-  background: #17352a;
-  border-color: #3ecf8e;
-  color: #7fe3b0;
+  background: rgba(210, 173, 98, 0.12);
+  border-color: #d2ad62;
+  color: #d2ad62;
 }
 
 .ptc-discord {
-  border-color: #39415c;
-  color: #9aa3b8;
+  border-color: #3a342c;
+  color: #9a9183;
 }
 
 .ptc-discord:hover {
-  background: #1b2237;
-  border-color: #6d8cff;
-  color: #c6d1f7;
+  background: #1c1916;
+  border-color: #d2ad62;
+  color: #f1e6c8;
 }
 
 /* ---------------------------- filter box ------------------------------- */
@@ -114,9 +114,9 @@
   align-items: center;
   gap: 6px;
   padding: 5px 8px;
-  border: 1px solid #2c3446;
+  border: 1px solid #2b2723;
   border-radius: 8px;
-  background: rgba(13, 16, 23, 0.95);
+  background: rgba(16, 14, 12, 0.95);
   box-shadow: 0 6px 20px rgba(0, 0, 0, 0.45);
   font-size: 12px;
 }
@@ -126,21 +126,21 @@
   max-width: 42vw;
   height: 26px;
   padding: 0 8px;
-  border: 1px solid #2c3446;
+  border: 1px solid #2b2723;
   border-radius: 6px;
-  background: #1b2029;
-  color: #dfe5f2;
+  background: #181512;
+  color: #e8e1d3;
   font: 12px "Segoe UI", system-ui, sans-serif;
   outline: none;
 }
 
 .ptc-filter-input:focus {
-  border-color: #6d8cff;
+  border-color: #d2ad62;
 }
 
 .ptc-filter-count {
   min-width: 42px;
-  color: #8d95a6;
+  color: #9a9183;
   font-size: 11px;
   font-variant-numeric: tabular-nums;
   text-align: center;
@@ -153,21 +153,21 @@
   border: 0;
   border-radius: 4px;
   background: transparent;
-  color: #8d95a6;
+  color: #9a9183;
   font-size: 16px;
   line-height: 1;
   cursor: pointer;
 }
 
 .ptc-filter-clear:hover {
-  background: #232c44;
-  color: #dfe5f2;
+  background: #26221e;
+  color: #e8e1d3;
 }
 
 .ptc-ign {
   padding: 2px 5px;
   border-radius: 3px;
-  background: #1b2029;
+  background: #181512;
   color: #a3adbf;
   font-size: 10px;
   white-space: nowrap;
@@ -197,8 +197,8 @@
 mark.ptc-hit {
   padding: 0 1px;
   border-radius: 2px;
-  background: #6d8cff;
-  color: #0b1020;
+  background: #d2ad62;
+  color: #14100a;
 }
 
 .ptc-value {
@@ -208,7 +208,7 @@ mark.ptc-hit {
   border: 1px solid #2c6350;
   border-radius: 3px;
   background: #0f1e19;
-  color: #7fe3b0;
+  color: #d2ad62;
   font: 600 10px/1.5 "Segoe UI", system-ui, sans-serif;
   white-space: nowrap;
   vertical-align: middle;
@@ -259,11 +259,11 @@ mark.ptc-hit {
   z-index: 2147483647;
   max-width: 320px;
   padding: 10px 14px;
-  border: 1px solid #39456e;
+  border: 1px solid #3a342c;
   border-radius: 5px;
-  background: rgba(13, 16, 23, 0.97);
+  background: rgba(16, 14, 12, 0.97);
   box-shadow: 0 8px 30px rgba(0, 0, 0, 0.5);
-  color: #dfe5f2;
+  color: #e8e1d3;
   font: 13px/1.35 "Segoe UI", system-ui, -apple-system, sans-serif;
   opacity: 0;
   transform: translateY(8px);
@@ -282,7 +282,7 @@ mark.ptc-hit {
 }
 
 .ptc-toast.ok {
-  border-color: #39456e;
+  border-color: #3a342c;
   color: #b3c2ff;
 }
 
@@ -298,7 +298,7 @@ mark.ptc-hit {
   z-index: 2147483000;
   max-width: 340px;
   padding: 12px 14px;
-  border: 1px solid #39456e;
+  border: 1px solid #3a342c;
   border-radius: 8px;
   background: #101420;
   color: #b3c2ff;
@@ -319,21 +319,21 @@ mark.ptc-hit {
 
 .ptc-expired-btn {
   padding: 5px 10px;
-  border: 1px solid #39456e;
+  border: 1px solid #3a342c;
   border-radius: 6px;
   background: #1a2030;
-  color: #aab8ea;
+  color: #bdb4a5;
   font-size: 12px;
   cursor: pointer;
 }
 
 .ptc-expired-btn:hover {
-  background: #232c44;
+  background: #26221e;
 }
 
 .ptc-expired-btn.ghost {
-  border-color: #39415c;
-  color: #9aa3b8;
+  border-color: #3a342c;
+  color: #9a9183;
 }
 
 .ptc-toolbar {
@@ -345,16 +345,16 @@ mark.ptc-hit {
   align-items: center;
   gap: 6px;
   padding: 6px 8px;
-  border: 1px solid #2c3446;
+  border: 1px solid #2b2723;
   border-radius: 8px;
-  background: rgba(13, 16, 23, 0.95);
+  background: rgba(16, 14, 12, 0.95);
   box-shadow: 0 6px 20px rgba(0, 0, 0, 0.45);
   font-size: 12px;
-  color: #dfe5f2;
+  color: #e8e1d3;
 }
 
 .ptc-meta {
-  color: #8d95a6;
+  color: #9a9183;
   font-size: 11px;
   white-space: nowrap;
   overflow: hidden;
@@ -430,23 +430,23 @@ mark.ptc-hit {
   gap: 10px;
   padding: 9px 14px;
   cursor: pointer;
-  color: #aab8ea;
+  color: #bdb4a5;
   font-size: 13px;
   letter-spacing: 0.03em;
   font-weight: 600;
 }
 
 .ptc-legend-head:hover {
-  background: #1b2237;
+  background: #1c1916;
 }
 
 .ptc-legend-head:focus-visible {
-  outline: 2px solid #6d8cff;
+  outline: 2px solid #d2ad62;
   outline-offset: -2px;
 }
 
 .ptc-legend-caret {
-  color: #8d95a6;
+  color: #9a9183;
   font-size: 12px;
 }
 
@@ -498,4 +498,3 @@ mark.ptc-hit {
   transform: translateX(-50%);
   z-index: 2147483000;
 }
-

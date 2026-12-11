@@ -641,6 +641,14 @@ function createBrowser() {
   ok(pulledLegacy.ok && pulledLegacy.folders === 1,
     'an older sync payload without size/app metadata still pulls');
 
+  /* ---- the theme rename migrates once, then respects a later choice ---- */
+  await run('chrome.storage.local.set({ ptcSettings: { theme: "graphite" }, ptcMigrationObsidianTheme: false })');
+  await run('migrateObsidianTheme()');
+  eq((store.ptcSettings || {}).theme, 'obsidian', 'a stored graphite theme moves to obsidian once');
+  await run('chrome.storage.local.set({ ptcSettings: { theme: "graphite" } })');
+  await run('migrateObsidianTheme()');
+  eq((store.ptcSettings || {}).theme, 'graphite', 'and a later choice of Graphite is left alone');
+
   /* ---- overlapping checks and the trade pacing slot ---- */
   await run('chrome.storage.local.set({ watchedItems: [], ptcPriceCache: {} })');
   await run('handleWatchAdd(' + JSON.stringify(record) + ')');

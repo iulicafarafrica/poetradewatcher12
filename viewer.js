@@ -39,14 +39,14 @@ const toastBox = document.getElementById('toast');
 let current = null;
 let allCollections = [];
 let watched = [];
-let settings = { showWikiLinks: true, showConversions: true, priceDisplay: 'divine-exalted', theme: 'graphite' };
+let settings = { showWikiLinks: true, showConversions: true, priceDisplay: 'divine-exalted', theme: 'obsidian' };
 let prices = null;
 let toastTimer = 0;
 
-const THEME_IDS = ['auto', 'midnight', 'graphite', 'ember', 'forest', 'daylight', 'sand'];
+const THEME_IDS = ['auto', 'obsidian', 'midnight', 'graphite', 'ember', 'forest', 'daylight', 'sand'];
 
 function applyTheme(theme) {
-  const chosen = THEME_IDS.includes(theme) ? theme : 'graphite';
+  const chosen = THEME_IDS.includes(theme) ? theme : 'obsidian';
   const resolved = chosen === 'auto'
     ? (window.matchMedia && window.matchMedia('(prefers-color-scheme: light)').matches ? 'daylight' : 'midnight')
     : chosen;

@@ -8,7 +8,7 @@
 (function () {
   'use strict';
 
-  var allowed = ['auto', 'midnight', 'graphite', 'ember', 'forest', 'daylight', 'sand'];
+  var allowed = ['auto', 'obsidian', 'midnight', 'graphite', 'ember', 'forest', 'daylight', 'sand'];
 
   function apply(theme) {
     if (allowed.indexOf(theme) === -1) theme = 'midnight';

@@ -1,0 +1,705 @@
+/* Obsidian redesign: flat rows instead of cards, one brass accent, a condensed
+   UI face. Everything below the first block is scoped to the Obsidian theme, so
+   the other themes keep their own look. Sizes are in em so the text-size
+   setting still scales them. */
+
+@font-face {
+  font-family: 'Barlow Semi Condensed';
+  font-style: normal;
+  font-weight: 400;
+  font-display: swap;
+  src: url('fonts/barlow-semi-condensed-400-latin.woff2') format('woff2');
+}
+@font-face {
+  font-family: 'Barlow Semi Condensed';
+  font-style: normal;
+  font-weight: 500;
+  font-display: swap;
+  src: url('fonts/barlow-semi-condensed-500-latin.woff2') format('woff2');
+}
+@font-face {
+  font-family: 'Barlow Semi Condensed';
+  font-style: normal;
+  font-weight: 600;
+  font-display: swap;
+  src: url('fonts/barlow-semi-condensed-600-latin.woff2') format('woff2');
+}
+
+/* The first two mods on a card, in every theme. */
+.card-mods {
+  margin-top: 4px;
+  color: var(--text-2);
+  font-size: 0.95em;
+}
+.card-mod {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+/* ---------- base ---------- */
+[data-theme="obsidian"] body {
+  background: var(--bg);
+  font-family: var(--font);
+}
+[data-theme="obsidian"] button,
+[data-theme="obsidian"] input,
+[data-theme="obsidian"] select,
+[data-theme="obsidian"] textarea {
+  font-family: inherit;
+}
+
+/* ---------- top bar ---------- */
+[data-theme="obsidian"] .topbar {
+  box-sizing: border-box;
+  min-height: 52px;
+  padding: 0 8px 0 16px;
+  border-bottom: 1px solid var(--line);
+  box-shadow: none;
+  backdrop-filter: none;
+}
+[data-theme="obsidian"] .wordmark-lockup { gap: 10px; }
+[data-theme="obsidian"] .wordmark-mark {
+  width: 22px;
+  height: 22px;
+  filter: none;
+}
+/* "Poe" stays for screen readers; the visible name is "Trade Watcher". */
+[data-theme="obsidian"] .wordmark-main {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip: rect(0 0 0 0);
+  white-space: nowrap;
+}
+[data-theme="obsidian"] .wordmark-sub {
+  font-size: 1.12em;
+  letter-spacing: 0.06em;
+  text-transform: none;
+  color: var(--text);
+  -webkit-text-fill-color: var(--text);
+}
+[data-theme="obsidian"] .top-actions { gap: 2px; }
+[data-theme="obsidian"] .icon-btn {
+  width: 40px;
+  height: 40px;
+  border: 0;
+  border-radius: 6px;
+  background: none;
+  color: var(--muted);
+}
+[data-theme="obsidian"] .icon-btn:hover {
+  background: var(--surface-2);
+  color: var(--text);
+}
+[data-theme="obsidian"] .support-btn {
+  order: -1;
+  height: 34px;
+  margin-right: 4px;
+  padding: 0 12px;
+  border: 1px solid var(--accent);
+  border-radius: 17px;
+  background: none;
+  color: var(--accent-text);
+  font-size: 0.95em;
+  letter-spacing: 0;
+}
+[data-theme="obsidian"] .support-btn:hover {
+  background: var(--accent-tint);
+  color: var(--accent-text);
+}
+
+/* ---------- game, league, tabs ---------- */
+[data-theme="obsidian"] .context-bar {
+  gap: 12px;
+  padding: 6px 16px 10px;
+}
+[data-theme="obsidian"] .game-switch {
+  padding: 0;
+  border-radius: 6px;
+  background: none;
+  box-shadow: none;
+  overflow: hidden;
+}
+[data-theme="obsidian"] .game-option {
+  height: 32px;
+  padding: 0 12px;
+  border-radius: 0;
+  font-family: var(--font);
+  font-size: 1em;
+  font-weight: 500;
+  letter-spacing: 0;
+}
+[data-theme="obsidian"] .game-option.active {
+  background: var(--accent);
+  color: var(--on-accent);
+  font-weight: 600;
+  box-shadow: none;
+}
+[data-theme="obsidian"] .league-pill {
+  height: 32px;
+  padding: 0 4px;
+  border: 0;
+  background: none;
+  box-shadow: none;
+  color: var(--text);
+  font-size: 1em;
+}
+[data-theme="obsidian"] .context-count { font-size: 0.95em; }
+
+[data-theme="obsidian"] .tabs {
+  top: 52px;
+  gap: 16px;
+  padding: 0 16px;
+  background: var(--tabs-bg);
+  backdrop-filter: none;
+}
+[data-theme="obsidian"] .tab {
+  height: 44px;
+  padding: 0;
+  font-size: 1.04em;
+  font-weight: 500;
+  letter-spacing: 0;
+}
+[data-theme="obsidian"] .tab::after {
+  left: 0;
+  right: 0;
+  height: 2px;
+  border-radius: 0;
+  background: var(--accent);
+}
+[data-theme="obsidian"] .tab-badge,
+[data-theme="obsidian"] .tab.active .tab-badge {
+  min-width: 0;
+  margin-left: 4px;
+  padding: 0;
+  background: none;
+  color: var(--accent-text);
+  font-size: 1em;
+  line-height: inherit;
+}
+
+/* ---------- search, sort, chips ---------- */
+[data-theme="obsidian"] .controls {
+  padding: 12px 16px 8px;
+  border-bottom: 0;
+  background: none;
+}
+[data-theme="obsidian"] #search,
+[data-theme="obsidian"] #sort,
+[data-theme="obsidian"] #bookmarkSearch {
+  height: 40px;
+  border-radius: 6px;
+  background: var(--surface-2);
+  box-shadow: none;
+}
+[data-theme="obsidian"] #search:focus,
+[data-theme="obsidian"] #bookmarkSearch:focus,
+[data-theme="obsidian"] #sort:focus {
+  border-color: var(--accent);
+  box-shadow: none;
+}
+[data-theme="obsidian"] .chips { margin-top: 10px; }
+[data-theme="obsidian"] .chip {
+  height: 28px;
+  padding: 0 10px;
+  border-radius: 4px;
+  background: none;
+  box-shadow: none;
+  color: var(--text-2);
+  font-size: 0.95em;
+}
+[data-theme="obsidian"] .chip b { color: var(--muted); font-size: 1em; }
+[data-theme="obsidian"] .chip:hover { border-color: var(--line-strong); color: var(--text); }
+[data-theme="obsidian"] .chip.active {
+  border-color: var(--accent);
+  background: none;
+  color: var(--accent-text);
+}
+[data-theme="obsidian"] .chip.active b { color: var(--accent-text); }
+
+/* ---------- item rows ---------- */
+[data-theme="obsidian"] .list {
+  gap: 0;
+  padding: 0;
+  border-top: 1px solid var(--line);
+}
+[data-theme="obsidian"] .card {
+  gap: 12px;
+  padding: 12px 16px;
+  border: 0;
+  border-bottom: 1px solid var(--line);
+  border-radius: 0;
+  background: none;
+  box-shadow: none;
+}
+[data-theme="obsidian"] .card:hover {
+  border-color: var(--line);
+  background: var(--surface-2);
+  box-shadow: none;
+}
+[data-theme="obsidian"] .card:active { transform: none; }
+[data-theme="obsidian"] .card-icon {
+  width: 52px;
+  height: 52px;
+  border: 1px solid var(--line-strong);
+  border-radius: 4px;
+  background: var(--surface-sunken);
+  box-shadow: none;
+}
+[data-theme="obsidian"] .card-icon img { filter: none; }
+[data-theme="obsidian"] .card-name {
+  font-size: 1.04em;
+  letter-spacing: 0.02em;
+}
+[data-theme="obsidian"] .card.has-more .card-name { padding-right: 84px; }
+[data-theme="obsidian"] .card.has-more .card-body { padding-right: 0; }
+[data-theme="obsidian"] .card-more { display: none; }
+[data-theme="obsidian"] .card .tag.price {
+  top: 12px;
+  right: 16px;
+  color: var(--text);
+  font-size: 1.25em;
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+}
+[data-theme="obsidian"] .card-type { font-size: 0.92em; }
+[data-theme="obsidian"] .card-meta { font-size: 0.92em; }
+
+/* tags become plain muted text, not pills */
+[data-theme="obsidian"] .card-tags { gap: 2px 10px; }
+[data-theme="obsidian"] .tag {
+  padding: 0;
+  border: 0;
+  border-radius: 0;
+  background: none;
+  box-shadow: none;
+  color: var(--muted);
+  font-size: 0.92em;
+}
+[data-theme="obsidian"] .tag.game { display: none; }
+[data-theme="obsidian"] .tag.collection { color: var(--text-2); }
+[data-theme="obsidian"] .tag.crafted { color: var(--info-text); }
+[data-theme="obsidian"] .tag.fractured { color: var(--warm-text); }
+[data-theme="obsidian"] .tag.danger,
+[data-theme="obsidian"] .tag.expires { color: var(--danger-text); }
+[data-theme="obsidian"] .tag.target,
+[data-theme="obsidian"] .tag.value { color: var(--success-text); }
+[data-theme="obsidian"] .tag.price-change { color: var(--accent-text); }
+
+/* ---------- watchers ---------- */
+[data-theme="obsidian"] .watcher {
+  gap: 12px;
+  padding: 12px 16px;
+  border: 0;
+  border-bottom: 1px solid var(--line);
+  border-radius: 0;
+  background: none;
+  box-shadow: none;
+}
+[data-theme="obsidian"] .watcher:hover { background: var(--surface-2); }
+[data-theme="obsidian"] .watcher-icon {
+  width: 52px;
+  height: 52px;
+  border: 1px solid var(--line-strong);
+  border-radius: 4px;
+  background: var(--surface-sunken);
+  box-shadow: none;
+}
+/* the status is a coloured word, not a pill; its colour stays per status */
+[data-theme="obsidian"] .watcher .watcher-status {
+  padding: 0;
+  border: 0;
+  border-radius: 0;
+  background: none;
+  font-size: 0.92em;
+  font-weight: 600;
+  letter-spacing: 0;
+  text-transform: none;
+}
+[data-theme="obsidian"] .watcher .tag.price {
+  color: var(--text);
+  font-size: 1.2em;
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+}
+
+/* ---------- buttons, blocks ---------- */
+[data-theme="obsidian"] .mini-btn {
+  height: 32px;
+  border-radius: 6px;
+  background: none;
+  box-shadow: none;
+}
+[data-theme="obsidian"] .mini-btn:hover {
+  border-color: var(--accent-line);
+  background: var(--surface-2);
+  color: var(--text);
+}
+[data-theme="obsidian"] .mini-btn.primary,
+[data-theme="obsidian"] .primary-btn {
+  border-color: var(--accent);
+  border-radius: 6px;
+  background: var(--accent);
+  box-shadow: none;
+  color: var(--on-accent);
+}
+[data-theme="obsidian"] .primary-btn { height: 36px; }
+[data-theme="obsidian"] .ghost-btn { border-radius: 6px; box-shadow: none; }
+[data-theme="obsidian"] .alert-block,
+[data-theme="obsidian"] .tool-card {
+  margin: 0;
+  border: 0;
+  border-bottom: 1px solid var(--line);
+  border-radius: 0;
+  background: none;
+  box-shadow: none;
+}
+[data-theme="obsidian"] .alert-block { padding: 12px 16px 6px; }
+[data-theme="obsidian"] .tool-card { padding: 14px 16px; }
+[data-theme="obsidian"] .tool-card:hover {
+  background: var(--surface-2);
+  transform: none;
+}
+[data-theme="obsidian"] .tools-head { padding: 14px 16px 2px; }
+
+/* ====================================================================
+   Completing the Obsidian pass: header lockup, item names, and the views
+   the original file did not cover (detail, builds, import, settings,
+   modals). Same language: flat surfaces, hairlines, one brass accent.
+   ==================================================================== */
+
+/* The full product name, stacked on two lines so it always fits next to the
+   actions: "POE" over "TRADE WATCHER", both in the UI face. */
+[data-theme="obsidian"] .topbar { gap: 10px; }
+[data-theme="obsidian"] .brand { min-width: 0; }
+[data-theme="obsidian"] .wordmark-lockup { min-width: 0; }
+[data-theme="obsidian"] .wordmark {
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 1px;
+  min-width: 0;
+  overflow: hidden;
+}
+[data-theme="obsidian"] .wordmark-main {
+  position: static;
+  width: auto;
+  height: auto;
+  overflow: visible;
+  clip: auto;
+  white-space: nowrap;
+  font-family: var(--font);
+  font-size: 0.95em;
+  font-weight: 600;
+  letter-spacing: 0.18em;
+  line-height: 1;
+  color: var(--text);
+  background: none;
+  -webkit-text-fill-color: currentColor;
+}
+[data-theme="obsidian"] .wordmark-sub {
+  font-family: var(--font);
+  font-size: 0.7em;
+  font-weight: 500;
+  letter-spacing: 0.2em;
+  line-height: 1.15;
+  text-transform: uppercase;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  color: var(--muted);
+  -webkit-text-fill-color: currentColor;
+}
+[data-theme="obsidian"] .top-actions { flex: 0 0 auto; }
+
+/* Item names follow the UI face; the wordmark is the only display type. */
+[data-theme="obsidian"] .card-name,
+[data-theme="obsidian"] .watcher-name,
+[data-theme="obsidian"] .build-item-name,
+[data-theme="obsidian"] .pob-card-name,
+[data-theme="obsidian"] .pob-build-name,
+[data-theme="obsidian"] .history-name {
+  font-family: var(--font);
+  letter-spacing: 0.01em;
+}
+[data-theme="obsidian"] .tag.conversion { color: var(--muted); }
+[data-theme="obsidian"] .tag.danger { color: var(--danger-text); }
+[data-theme="obsidian"] .tag.target { color: var(--success-text); }
+
+/* ---------- detail ---------- */
+[data-theme="obsidian"] .detail { padding: 0 0 28px; }
+[data-theme="obsidian"] .back-btn {
+  margin: 8px 16px 6px 10px;
+  padding: 5px 10px 5px 6px;
+  border: 0;
+  border-radius: 4px;
+  background: none;
+  box-shadow: none;
+  color: var(--muted);
+  font-size: 0.95em;
+}
+[data-theme="obsidian"] .back-btn:hover {
+  background: var(--surface-2);
+  color: var(--text);
+}
+[data-theme="obsidian"] .hero {
+  padding: 10px 16px 14px;
+  border: 0;
+  border-bottom: 1px solid var(--line);
+  border-radius: 0;
+  background: none;
+  box-shadow: none;
+}
+[data-theme="obsidian"] .hero-icon {
+  width: 56px;
+  height: 56px;
+  border: 1px solid var(--line-strong);
+  border-radius: 4px;
+  background: var(--surface-sunken);
+  box-shadow: none;
+}
+[data-theme="obsidian"] .hero-icon img { filter: none; }
+[data-theme="obsidian"] .hero-name {
+  font-family: var(--font);
+  font-size: 1.35em;
+  font-weight: 600;
+  letter-spacing: 0;
+}
+[data-theme="obsidian"] .hero-type { font-size: 0.92em; }
+[data-theme="obsidian"] .hero .tag.price {
+  top: 12px;
+  right: 16px;
+  padding: 0;
+  border: 0;
+  background: none;
+  font-size: 1.3em;
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+}
+[data-theme="obsidian"] .actions {
+  padding: 0 16px;
+  margin: 12px 0;
+  gap: 6px;
+}
+[data-theme="obsidian"] .action {
+  min-height: 34px;
+  padding: 8px 10px;
+  border: 1px solid var(--line);
+  border-radius: 6px;
+  background: none;
+  box-shadow: none;
+  color: var(--text-2);
+  font-size: 0.95em;
+  font-weight: 500;
+}
+[data-theme="obsidian"] .action:hover {
+  border-color: var(--line-strong);
+  background: var(--surface-2);
+  color: var(--text);
+}
+[data-theme="obsidian"] .action.primary {
+  border-color: var(--accent);
+  background: var(--accent);
+  color: var(--on-accent);
+}
+[data-theme="obsidian"] .action.primary:hover {
+  border-color: var(--accent);
+  background: var(--accent);
+  color: var(--on-accent);
+  filter: brightness(1.06);
+}
+[data-theme="obsidian"] .action.danger {
+  border-color: var(--danger-line);
+  color: var(--danger-text);
+}
+[data-theme="obsidian"] .wiki-links { padding: 0 16px; gap: 10px; }
+[data-theme="obsidian"] .wiki-links .action {
+  min-height: 0;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: var(--accent-text);
+  font-size: 0.95em;
+}
+[data-theme="obsidian"] .assign-row {
+  margin: 12px 16px;
+  padding: 8px 12px;
+  border: 1px solid var(--line);
+  border-radius: 6px;
+  background: var(--surface-2);
+}
+[data-theme="obsidian"] .poe-tt {
+  margin: 0 16px;
+  padding: 12px 0 14px;
+  border: 0;
+  border-top: 1px solid var(--line);
+  border-bottom: 1px solid var(--line);
+  border-radius: 0;
+  background: none;
+  box-shadow: none;
+}
+[data-theme="obsidian"] .tt-header { border-bottom-color: var(--line); }
+[data-theme="obsidian"] .tt-name,
+[data-theme="obsidian"] .tt-type { font-family: var(--font); letter-spacing: 0; }
+[data-theme="obsidian"] .price-history {
+  margin: 0 16px;
+  padding: 12px 0;
+  border: 0;
+  border-bottom: 1px solid var(--line);
+  border-radius: 0;
+  background: none;
+}
+[data-theme="obsidian"] .meta {
+  margin: 12px 16px 0;
+  border: 0;
+  border-top: 1px solid var(--line);
+  border-radius: 0;
+  background: none;
+}
+[data-theme="obsidian"] .meta-row { padding: 8px 0; font-size: 0.95em; }
+
+/* ---------- builds ---------- */
+[data-theme="obsidian"] .builds-bar { padding: 12px 16px 6px; gap: 8px; }
+[data-theme="obsidian"] .builds-head { padding: 12px 16px 6px; }
+[data-theme="obsidian"] .builds-title { font-family: var(--font); letter-spacing: 0; }
+[data-theme="obsidian"] .build-block {
+  margin: 0;
+  border: 0;
+  border-bottom: 1px solid var(--line);
+  border-radius: 0;
+  background: none;
+  box-shadow: none;
+}
+[data-theme="obsidian"] .build-head { padding: 10px 16px; border-bottom: 1px solid var(--line); }
+[data-theme="obsidian"] .build-name {
+  font-size: 1.05em;
+  letter-spacing: 0;
+  color: var(--text);
+}
+[data-theme="obsidian"] .build-group {
+  padding: 8px 16px 4px;
+  border: 0;
+  background: none;
+  font-size: 0.72em;
+  letter-spacing: 0.1em;
+}
+[data-theme="obsidian"] .build-item {
+  padding: 9px 16px;
+  border: 0;
+  border-bottom: 1px solid var(--line);
+  border-radius: 0;
+  background: none;
+}
+[data-theme="obsidian"] .build-item:hover { background: var(--surface-2); }
+[data-theme="obsidian"] .build-foot { padding: 10px 16px; }
+[data-theme="obsidian"] .build-empty-hint { margin: 0; padding: 16px; }
+
+/* ---------- POB import ---------- */
+[data-theme="obsidian"] .pob-form {
+  margin: 12px 16px 0;
+  padding: 0;
+  border: 0;
+  border-bottom: 1px solid var(--line);
+  border-radius: 0;
+  background: none;
+  box-shadow: none;
+}
+[data-theme="obsidian"] .pob-form textarea { border-radius: 6px; background: var(--surface-2); }
+[data-theme="obsidian"] .pob-build-head {
+  margin: 0;
+  padding: 12px 16px;
+  border: 0;
+  border-bottom: 1px solid var(--line);
+  border-radius: 0;
+  background: none;
+  box-shadow: none;
+}
+[data-theme="obsidian"] .pob-list { padding-bottom: 16px; }
+[data-theme="obsidian"] .pob-card {
+  border: 0;
+  border-bottom: 1px solid var(--line);
+  border-radius: 0;
+  background: none;
+}
+[data-theme="obsidian"] .pob-card-head { padding: 10px 16px; }
+[data-theme="obsidian"] .pob-card-body { padding: 0 16px 12px; }
+
+/* ---------- settings, alerts, modals ---------- */
+[data-theme="obsidian"] .settings-form { padding: 8px 16px 24px; }
+[data-theme="obsidian"] .settings-form fieldset {
+  margin: 0 0 10px;
+  padding: 8px 0 12px;
+  border: 0;
+  border-bottom: 1px solid var(--line);
+  border-radius: 0;
+  background: none;
+  box-shadow: none;
+}
+[data-theme="obsidian"] .settings-form legend {
+  padding: 0;
+  color: var(--muted);
+  font-family: var(--font);
+  font-size: 0.78em;
+  letter-spacing: 0.12em;
+}
+[data-theme="obsidian"] .settings-form input[type="text"],
+[data-theme="obsidian"] .settings-form input[type="search"],
+[data-theme="obsidian"] .settings-form select,
+[data-theme="obsidian"] .settings-form textarea,
+[data-theme="obsidian"] .modal-input,
+[data-theme="obsidian"] .alert-channels input {
+  border-radius: 6px;
+  background: var(--surface-2);
+}
+[data-theme="obsidian"] .alert-channels-block { border-radius: 0; }
+[data-theme="obsidian"] .modal { background: rgba(3, 3, 2, 0.72); backdrop-filter: none; }
+[data-theme="obsidian"] .modal-box {
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  background: var(--surface);
+  box-shadow: var(--shadow-2);
+}
+[data-theme="obsidian"] .modal-head { background: var(--surface); }
+[data-theme="obsidian"] .modal-head h2 { font-family: var(--font); }
+
+/* The coffee label costs the width the wordmark needs; the cup icon keeps the
+   action and its tooltip, and the full name stays visible. */
+[data-theme="obsidian"] .support-btn {
+  width: 34px;
+  height: 34px;
+  margin-right: 2px;
+  padding: 0;
+  border-color: var(--line);
+  border-radius: 6px;
+  color: var(--muted);
+}
+[data-theme="obsidian"] .support-btn .support-text { display: none; }
+[data-theme="obsidian"] .support-btn:hover {
+  border-color: var(--accent-line);
+  background: var(--surface-2);
+  color: var(--accent-text);
+}
+
+/* The first action is the price check: it carries the one accent. */
+[data-theme="obsidian"] .actions .action:first-child {
+  border-color: var(--accent);
+  background: var(--accent);
+  color: var(--on-accent);
+  font-weight: 600;
+}
+[data-theme="obsidian"] .actions .action:first-child:hover {
+  border-color: var(--accent);
+  background: var(--accent);
+  color: var(--on-accent);
+  filter: brightness(1.06);
+}
+
+/* Build names wrap instead of truncating; the header has no room for a
+   two-line name and five chips on one row. */
+[data-theme="obsidian"] .build-name {
+  flex: 1 1 auto;
+  white-space: normal;
+  overflow: visible;
+  text-transform: none;
+}

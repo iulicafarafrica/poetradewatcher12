@@ -5349,6 +5349,26 @@ async function repairImportedBases() {
   }
 }
 
+/* 2.9.71 renamed the old graphite look to Obsidian, and 2.9.73 introduces the
+   redesigned Obsidian theme. A profile that still stores "graphite" is moved
+   to "obsidian" once, so the chosen look follows the rename; the flag keeps a
+   later, deliberate choice of the Graphite theme. */
+const THEME_MIGRATION_KEY = 'ptcMigrationObsidianTheme';
+
+async function migrateObsidianTheme() {
+  try {
+    const data = await chrome.storage.local.get({ [THEME_MIGRATION_KEY]: false, [SETTINGS_KEY]: {} });
+    if (data[THEME_MIGRATION_KEY]) return;
+    const settings = data[SETTINGS_KEY] && typeof data[SETTINGS_KEY] === 'object' ? data[SETTINGS_KEY] : {};
+    if (settings.theme === 'graphite') {
+      await chrome.storage.local.set({ [SETTINGS_KEY]: { ...settings, theme: 'obsidian' } });
+    }
+    await chrome.storage.local.set({ [THEME_MIGRATION_KEY]: true });
+  } catch (error) {
+    /* storage unavailable: the default theme is already obsidian */
+  }
+}
+
 /* The fuzzy filter box used to be on by default and floated over the trade page.
    It is off by default now, and this switches it off once for profiles that only
    ever had the old default. The flag makes it a one-time change: turning it back
@@ -5372,6 +5392,7 @@ async function migrateFilterBoxOff() {
 ensureWatchAlarm().catch(() => {});
 ensureTradeBlockRestored();
 migrateFilterBoxOff().catch(() => {});
+migrateObsidianTheme().catch(() => {});
 repairImportedBases().catch(() => {});
 
 /* A message is data on a bus shared with every extension page and content

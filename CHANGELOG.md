@@ -1,5 +1,23 @@
 # Poe Trade Watcher — Changelog
 
+## 2.9.73
+
+The Obsidian redesign, integrated and finished.
+
+### Changed
+- **New default theme**: Obsidian, from the supplied redesign — flat rows with hairlines, one brass accent, Barlow Semi Condensed, tabular prices, and the same language on the watcher and tools lists. Graphite stays as an option.
+- **The rest of the app follows**: item detail, builds, Import POB, settings and modals were still the old rounded look and now share the flat surfaces. The wordmark shows the full “Poe Trade Watcher” on two lines instead of being clipped by the header actions.
+- **Cards show the first two explicit modifiers**, and keep the conversion and market tags the redesign had dropped.
+- **Theme migration**: a profile that stored `graphite` moves once to `obsidian`; choosing Graphite afterwards is kept.
+
+### Fixed (against the supplied redesign package)
+- Kept the 2.9.69–2.9.72 code fixes that package had reverted: the sync quota guard, the content-script message allowlist, anonymous trade API calls, the hidden-tab guards and the Path of Building variant import.
+- Restored the two settings the package had hidden (fair price, price mining) and the trade page's value badge.
+- The focus ring token `--ring` is defined for every theme again, so keyboard focus stays visible.
+
+### Notes
+- Chrome package only; the Firefox build was not regenerated.
+
 ## 2.9.72
 
 Version bump so the store accepts the build.
