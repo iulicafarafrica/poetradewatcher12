@@ -167,10 +167,10 @@ function createBrowser() {
     soundRequests,
     state,
     run: (code) => vm.runInContext(code, sandbox),
-    dispatch: (message) => new Promise((resolve) => {
+    dispatch: (message, sender) => new Promise((resolve) => {
       const listener = messageListeners[0];
       if (!listener) { resolve(null); return; }
-      listener(message, {}, resolve);
+      listener(message, sender || {}, resolve);
     }),
   };
 }
@@ -343,6 +343,26 @@ function createBrowser() {
   });
   const corruptEmbed = ((state.discordPosts[0] || {}).embeds || [])[0] || {};
   eq(corruptEmbed.color, 0xb0413a, 'a corrupted item colours the Discord embed red');
+
+  /* A trade page sender (https url) may only use the twelve content script
+     types; settings/restore/sync style messages are refused at the router. */
+  const pageSender = { id: 'sandbox', url: 'https://www.pathofexile.com/trade2/Standard/abc', tab: { id: 7 } };
+  const blockedSettings = await browser.dispatch({
+    type: 'ptc:settings:set',
+    settings: { discordWebhook: 'https://discord.com/api/webhooks/evil' },
+  }, pageSender);
+  ok(blockedSettings && !blockedSettings.ok && /not available from the trade page/.test(blockedSettings.error),
+    'a trade page sender cannot change settings');
+  const blockedSync = await browser.dispatch({ type: 'ptc:sync:pull' }, pageSender);
+  ok(blockedSync && !blockedSync.ok && /not available from the trade page/.test(blockedSync.error),
+    'and cannot pull sync data either');
+  state.discordPosts.length = 0;
+  const pageDiscord = await browser.dispatch({
+    type: 'ptc:discord:send',
+    title: 'Gloom March',
+    message: '**Gloom March** - Sekhema Sandals',
+  }, pageSender);
+  ok(pageDiscord && pageDiscord.ok, 'the trade page Discord button still works from a page sender');
 
   /* Deleting a build takes its imported gear with it and frees the saved
      listing that was assigned to it. */
@@ -574,6 +594,17 @@ function createBrowser() {
     + '{ id: "ml" + i, game: "poe2", league: "Standard", queryId: "q" + i })) })');
   ok(restoredMulti.ok, 'a restore with live searches works');
   eq((store.multiLive || []).length, 50, 'and the live searches are cut to the cap');
+
+  /* A payload past the real 102400-byte sync quota is refused before any
+     write, with the size in the message instead of the generic quota error. */
+  await run('chrome.storage.local.set({ ptcSettings: { syncEnabled: true }, bookmarkFolders: [], bookmarks: '
+    + JSON.stringify(Array.from({ length: 800 }, (_, i) => ({
+      id: 'big' + i, folderId: '', game: 'poe2', league: 'Standard', queryId: 'q' + i,
+      searchUrl: 'https://www.pathofexile.com/trade2/Standard/' + 'x'.repeat(180),
+    }))) + ' })');
+  const oversizedPush = await run('pushSync()');
+  ok(!oversizedPush.ok && /too large/.test(oversizedPush.error),
+    'an oversized sync payload is refused with a clear size message');
 
   await run('chrome.storage.sync.get = async () => ({ ptcSyncMeta: { chunks: 999999999, size: 1 } })');
   const pulledBad = await run('pullSync()');

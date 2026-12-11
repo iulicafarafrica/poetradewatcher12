@@ -1124,7 +1124,9 @@
     // Build codes carry the quality prefix ("Superior Ancestral Tiara") and the
     // trade site refuses it as an unknown base type.
     const baseType = term.replace(/^(superior|synthesised|fractured|replica)\s+/i, '').trim() || term;
-    if (!baseType) return;
+    /* Real base types are short; anything much longer is not a search this
+       page should spend an API round-trip on. */
+    if (!baseType || baseType.length > 200) return;
     const info = parseTradeUrl(location.href);
     if (!info || !info.league) return;
     const handledKey = 'ptc-hash:' + location.pathname + hash;
@@ -1139,9 +1141,11 @@
     const uniqueName = nameMatch ? decode(nameMatch[1]).trim() : '';
     if (uniqueName && uniqueName.toLowerCase() !== baseType.toLowerCase()) query.name = uniqueName;
     const endpoint = globalThis.PTC_GAMES.searchApiUrl(info.game, info.league);
+    /* A hash link can arrive from anywhere, so the search it creates goes out
+       anonymously: the public search endpoint needs no session cookie. */
     const create = (body) => fetch(endpoint, {
       method: 'POST',
-      credentials: 'include',
+      credentials: 'omit',
       headers: { 'Content-Type': 'application/json', Accept: 'application/json' },
       body: JSON.stringify({ query: body, sort: { price: 'asc' } }),
     });
@@ -1227,7 +1231,7 @@
 
   let frameScheduled = false;
   function scheduleEnhance() {
-    if (frameScheduled) return;
+    if (frameScheduled || document.hidden) return;
     frameScheduled = true;
       requestAnimationFrame(() => {
         frameScheduled = false;
@@ -1740,6 +1744,7 @@
   /* ------------------------------ lifecycle ------------------------------ */
 
   function syncPage() {
+    if (document.hidden) return;
     const info = pageInfo();
     const key = info ? [info.game, info.league, info.queryId, info.live].join('|') : '';
     if (key === state.pageKey) return;
@@ -1858,6 +1863,12 @@
   const observer = new MutationObserver(scheduleEnhance);
   observer.observe(document.documentElement, { childList: true, subtree: true });
   setInterval(syncPage, 1200);
+  /* Hidden tabs skip the polling above; catch up once when visible again. */
+  document.addEventListener('visibilitychange', () => {
+    if (document.hidden) return;
+    syncPage();
+    scheduleEnhance();
+  });
   let expiredChecks = 0;
   const expiredTimer = setInterval(() => {
     expiredChecks += 1;
@@ -1865,6 +1876,7 @@
       clearInterval(expiredTimer);
       return;
     }
+    if (document.hidden) return;
     checkExpiredSearch();
   }, 2500);
   syncPage();

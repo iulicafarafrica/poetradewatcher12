@@ -99,8 +99,13 @@ const SYNC_PREFIX = 'ptcSync';
 const SYNC_CHUNK = 4000;
 /* A sync payload is folders, bookmarks and settings, base64-wrapped. 250
    chunks is a million characters — far beyond any browser sync quota, and it
-   keeps a corrupt meta from turning into a giant array of storage keys. */
+   keeps a corrupt meta from turning into a giant array of storage keys. This
+   is the pull-side corruption bound; pushSync additionally measures every
+   payload against the real quota (102400 bytes total in Chrome) before
+   writing, so an oversized push fails with a clear message instead of the
+   browser's generic quota error. */
 const MAX_SYNC_CHUNKS = 250;
+const SYNC_QUOTA_BYTES_FALLBACK = 102400;
 
 /* Settings live in ptc-settings.js so the worker, the side panel, the
    viewer and the trade page all agree on the same schema. */
@@ -884,6 +889,9 @@ function handleTargetImport(payload) {
   const ICON_ALARM = 'ptc-icon-queue';
   let iconQueueRunning = false;
 
+  /* Every trade API call from here sends credentials: 'omit'. The search,
+     fetch and data endpoints are public (verified anonymously), so the
+     account cookie never needs to leave the browser for them. */
   function tradeApiRoot(game) {
     return globalThis.PTC_GAMES.config(game).apiRoot;
   }
@@ -1183,7 +1191,7 @@ function handleTargetImport(payload) {
       return saved.table;
     }
     const response = await fetchWithTimeout(tradeApiRoot(version) + '/data/stats',
-      { credentials: 'include', headers: { Accept: 'application/json' } }, 20000);
+      { credentials: 'omit', headers: { Accept: 'application/json' } }, 20000);
     if (!response.ok) throw new Error('Trade stats unavailable (' + response.status + ').');
     const data = await response.json();
     const table = {};
@@ -1464,7 +1472,7 @@ function handleTargetImport(payload) {
         const opts = variants[variantIndex];
         const request = {
           method: 'POST',
-          credentials: 'include',
+          credentials: 'omit',
           headers: { 'Content-Type': 'application/json', Accept: 'application/json' },
           body: buildBody(opts),
         };
@@ -1619,7 +1627,7 @@ function handleTargetImport(payload) {
       const url = tradeApiRoot(game) + '/fetch/' + encodeURIComponent(search.ids[0])
         + '?query=' + encodeURIComponent(search.queryId);
       try {
-        const response = await fetchWithTimeout(url, { credentials: 'include', headers: { Accept: 'application/json' } }, 15000);
+        const response = await fetchWithTimeout(url, { credentials: 'omit', headers: { Accept: 'application/json' } }, 15000);
         if (!response.ok) return '';
         const data = await response.json();
         const entry = Array.isArray(data.result) ? data.result.find(Boolean) : null;
@@ -3806,7 +3814,7 @@ async function backgroundFetchWatch(items) {
     if (tradeBlockRemaining()) break;
     try {
       const response = await fetchWithTimeout(url, {
-        credentials: 'include',
+        credentials: 'omit',
         headers: { Accept: 'application/json' },
       }, 15000);
       if (!response.ok) {
@@ -5090,6 +5098,25 @@ async function pushSync() {
       const index = Number(key.slice((SYNC_PREFIX + 'Chunk').length));
       return Number.isFinite(index) && index >= chunks.length;
     });
+    /* Chrome counts sync usage as the JSON length of every value plus every
+       key, capped at 102400 bytes, so measure this payload (and whatever else
+       stays in sync storage) before writing. Refusing here keeps the previous
+       synced copy intact and tells the user why, instead of surfacing the
+       browser's generic "sync storage is full" failure mid-write. */
+    const quota = (chrome.storage.sync && chrome.storage.sync.QUOTA_BYTES) || SYNC_QUOTA_BYTES_FALLBACK;
+    const removeSet = new Set(remove);
+    const updateKeys = new Set(Object.keys(update));
+    const storedBytes = (obj, skip) => Object.entries(obj || {}).reduce(
+      (sum, [key, value]) => (skip && skip.has(key) ? sum : sum + JSON.stringify(value).length + key.length), 0);
+    const payloadBytes = storedBytes(update, null) + storedBytes(existing, new Set([...updateKeys, ...removeSet]));
+    if (payloadBytes > quota) {
+      return {
+        ok: false,
+        error: 'Browser sync payload is too large (about ' + Math.round(payloadBytes / 1024)
+          + ' KB; the limit is about ' + Math.round(quota / 1024) + ' KB). '
+          + 'Remove some bookmarks or folders, then push again.',
+      };
+    }
     await chrome.storage.sync.set(update);
     if (remove.length) await chrome.storage.sync.remove(remove);
     return { ok: true, chunks: chunks.length, bytes: encoded.length };
@@ -5352,8 +5379,26 @@ repairImportedBases().catch(() => {});
    a record is an object, and no message is larger than the biggest thing a page
    can legitimately hand over. Only the extension's own scripts can post at all
    (there is no externally_connectable), so this guards against mistakes and
-   runaway payloads, not against a hostile page. */
+   runaway payloads, not against a hostile page. The trade page content script
+   gets a second, tighter rule below: it only ever sends the twelve types in
+   CONTENT_SCRIPT_MESSAGE_TYPES, so a bug there cannot reach settings, restore,
+   clear or sync messages that only extension pages are allowed to send. */
 const MESSAGE_MAX_BYTES = 8 * 1024 * 1024;
+
+const CONTENT_SCRIPT_MESSAGE_TYPES = new Set([
+  'ptc:seller:alert',
+  'ptc:searchwatch:listing',
+  'ptc:priceindex:add',
+  'ptc:delete',
+  'ptc:save',
+  'ptc:watch:remove',
+  'ptc:watch:add',
+  'ptc:discord:send',
+  'ptc:prices:get',
+  'ptc:history:add',
+  'ptc:trade:active',
+  'ptc:watch:refresh-query',
+]);
 
 function messageFitsBus(message) {
   const record = message.record;
@@ -5369,6 +5414,15 @@ function messageFitsBus(message) {
 chrome.runtime.onMessage.addListener((message, sender, sendResponse) => {
   if (!message || typeof message.type !== 'string') return;
   if (sender && sender.id && sender.id !== chrome.runtime.id) return;
+  /* A web page sender is the trade page content script (extension pages report
+     a chrome-extension:// url, so the viewer in a tab keeps full access). It
+     may only send the types it actually uses; everything else is refused here
+     before any handler runs. */
+  const senderUrl = sender && typeof sender.url === 'string' ? sender.url : '';
+  if (/^https?:\/\//i.test(senderUrl) && !CONTENT_SCRIPT_MESSAGE_TYPES.has(message.type)) {
+    sendResponse({ ok: false, error: 'This message type is not available from the trade page.' });
+    return;
+  }
   if (!messageFitsBus(message)) {
     sendResponse({ ok: false, error: 'The message is too large or malformed.' });
     return;

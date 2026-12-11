@@ -1,5 +1,15 @@
 # Poe Trade Watcher — Changelog
 
+## 2.9.69
+
+Verified a reviewer's five findings against the code; four were real, one stays as designed.
+
+### Fixed
+- **Trade page senders are type-limited**: the background router now refuses any message type outside the twelve the content script actually sends when the sender is a web page (https sender url). Settings, restore, clear, webhook test and sync messages can no longer be reached from the trade page even if the content script had a bug; extension pages (side panel, viewer) are unaffected. Regression tests cover both a refused privileged type and the working Discord button.
+- **Sync payload measured against the real quota**: Chrome allows 102400 bytes total in sync storage, but the chunk cap allowed about a megabyte, so large bookmark sets failed with the generic "sync storage is full" message. Pushes are now measured (JSON value length plus key length, including other sync keys that stay) and refused before writing with the actual size and limit in the message; the previous synced copy stays untouched. The 250-chunk pull bound is unchanged.
+- **No account cookie on background trade calls**: search, fetch, icon fetch, watcher fetch and stats requests from the background now send `credentials: 'omit'`. All endpoints verified live anonymously (HTTP 200); the leagues call already omitted credentials.
+- **Hidden trade tabs idle**: the 1.2s page sync and the mutation-driven enhancement now skip while the document is hidden and catch up on `visibilitychange`; the expired-search probe also skips hidden ticks. Hash search links (`#ptc-search=`) now create their search anonymously and ignore over-long terms; the feature itself (deduplicated per tab) is unchanged.
+
 ## 2.9.68
 
 The store title says what this build is for.
