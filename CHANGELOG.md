@@ -1,5 +1,12 @@
 # Poe Trade Watcher — Changelog
 
+## 2.9.68
+
+The store title says what this build is for.
+
+### Changed
+- **Name in the manifest**: "Poe Trade Watcher - Conquerors of Wraeclast ready" for the 1.0.0 launch. The Chrome Web Store takes its listing title from the manifest, so the store shows the new name once this version is published; Firefox shows it in about:addons while the AMO listing name stays a separate field. The toolbar title remains "Poe Trade Watcher". Firefox manifests are capped at 45 characters, so the generated Firefox name drops the trailing " ready" (43 characters) — `web-ext lint` stays at 0 errors.
+
 ## 2.9.67
 
 The two new classes have their pictures now.

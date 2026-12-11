@@ -75,9 +75,17 @@ function firefoxManifest(chrome) {
     return Object.assign({}, entry, { js: js });
   });
 
+  /* AMO caps the manifest name at 45 characters (Chrome allows 75), so the
+     Firefox name drops a trailing " ready" - and only that - to fit. */
+  let firefoxName = chrome.name;
+  if (firefoxName.length > 45) {
+    const withoutReady = firefoxName.replace(/\s+ready$/i, '');
+    firefoxName = (withoutReady.length <= 45 ? withoutReady : firefoxName.slice(0, 45)).trimEnd();
+  }
+
   const manifest = {
     manifest_version: 3,
-    name: chrome.name,
+    name: firefoxName,
     description: chrome.description,
     version: chrome.version,
     author: chrome.author,
