@@ -1120,13 +1120,15 @@
         return value;
       }
     };
-    const term = decode(match[1]).trim();
+    /* A link can carry anything after the "#", so the term is reduced to a
+       short printable name: control characters are dropped and long payloads
+       are cut. Real base types are well inside 100 characters. */
+    const clean = (value) => String(value).replace(/[\u0000-\u001f\u007f]/g, '').trim().slice(0, 100);
+    const term = clean(decode(match[1]));
     // Build codes carry the quality prefix ("Superior Ancestral Tiara") and the
     // trade site refuses it as an unknown base type.
     const baseType = term.replace(/^(superior|synthesised|fractured|replica)\s+/i, '').trim() || term;
-    /* Real base types are short; anything much longer is not a search this
-       page should spend an API round-trip on. */
-    if (!baseType || baseType.length > 200) return;
+    if (!baseType) return;
     const info = parseTradeUrl(location.href);
     if (!info || !info.league) return;
     const handledKey = 'ptc-hash:' + location.pathname + hash;
@@ -1138,7 +1140,7 @@
     }
     const query = { status: { option: SEARCH_STATUS }, type: baseType };
     const nameMatch = /[#&]ptc-name=([^&]+)/.exec(hash);
-    const uniqueName = nameMatch ? decode(nameMatch[1]).trim() : '';
+    const uniqueName = nameMatch ? clean(decode(nameMatch[1])) : '';
     if (uniqueName && uniqueName.toLowerCase() !== baseType.toLowerCase()) query.name = uniqueName;
     const endpoint = globalThis.PTC_GAMES.searchApiUrl(info.game, info.league);
     /* A hash link can arrive from anywhere, so the search it creates goes out

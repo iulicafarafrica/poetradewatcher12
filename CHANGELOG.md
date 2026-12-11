@@ -1,5 +1,16 @@
 # Poe Trade Watcher — Changelog
 
+## 2.9.70
+
+Two fixes from the review of 2.9.69.
+
+### Fixed
+- **Path of Building import crash**: a build whose item has a selected variant other than "Current" (legacy uniques, talismans) failed the whole import with "Assignment to constant variable." The name the parser builds is now mutable, so "Abyssus (Legacy)" imports normally. A regression test builds the code, imports it and checks both the legacy and the current variant names (216 assertions).
+- **Search links opened from a URL hash** (`#ptc-search=`) strip control characters and cap the term at 100 characters before the search is created. The search itself still goes out anonymously: the session cookie is not sent.
+
+### Notes
+- Chrome package only for this version; the Firefox build was not regenerated.
+
 ## 2.9.69
 
 Verified a reviewer's five findings against the code; four were real, one stays as designed.

@@ -330,6 +330,35 @@ async function testImporter() {
   eq(coral.implicitMods.length, 1, 'one implicit, got ' + coral.implicitMods.length);
 
   /* ------------------------------------------------------------------ */
+  /* A unique with a selected variant must not fail the import            */
+  /* ------------------------------------------------------------------ */
+  /* Path of Building lists legacy variants and the selected one is added to
+     the name unless it is "Current". The parser used to assign to a const
+     here, so any build with such an item threw "Assignment to constant
+     variable" and the whole code was refused. */
+  const variantItem = (id, selected) => [
+    'Rarity: UNIQUE',
+    'Abyssus',
+    'Ezomyte Burgonet',
+    'Variant: Current',
+    'Variant: Legacy',
+    'Selected Variant: ' + selected,
+    'Item Level: 85',
+    'Implicits: 0',
+    '+10 to Strength',
+  ].join('\n');
+  const variantXml = '<PathOfBuilding><Build className="Witch" ascendClassName="Occultist" level="90"/>'
+    + '<Items activeItemSet="1">'
+    + '<Item id="1">' + variantItem(1, 2) + '</Item>'
+    + '<Item id="2">' + variantItem(2, 1) + '</Item>'
+    + '<ItemSet id="1"><Slot name="Helmet" itemId="1"/><Slot name="Helmet" itemId="2"/></ItemSet>'
+    + '</Items></PathOfBuilding>';
+  const variants = await NEW.parseCode(toCode(variantXml));
+  eq(variants.items.length, 2, 'both variant items import');
+  eq(variants.items[0].name, 'Abyssus (Legacy)', 'the selected legacy variant is kept in the name');
+  eq(variants.items[1].name, 'Abyssus', 'the selected "Current" variant keeps the plain name');
+
+  /* ------------------------------------------------------------------ */
   /* The old importer must not understand a PoE 1 build                   */
   /* ------------------------------------------------------------------ */
   if (OLD) {

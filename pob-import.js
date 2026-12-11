@@ -293,7 +293,11 @@
       header.push(line);
       if (header.length >= 2) break;
     }
-    const name = header[0] || '';
+    /* Mutable: an item whose selected variant is not "Current" appends the
+       variant name below ("Abyssus (Legacy)"). It used to be a const, so every
+       build that carries a variant item threw "Assignment to constant
+       variable" and the whole import failed. */
+    let name = header[0] || '';
     const baseType = header[1] || header[0] || '';
     if (!name) return null;
 
