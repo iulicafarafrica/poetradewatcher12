@@ -374,7 +374,8 @@
    actions: "POE" over "TRADE WATCHER", both in the UI face. */
 [data-theme="obsidian"] .topbar { gap: 10px; }
 [data-theme="obsidian"] .brand { min-width: 0; }
-[data-theme="obsidian"] .wordmark-lockup { min-width: 0; }
+[data-theme="obsidian"] .wordmark-lockup { min-width: 0; gap: 8px; }
+[data-theme="obsidian"] .wordmark-mark { width: 18px; height: 18px; }
 [data-theme="obsidian"] .wordmark {
   flex-direction: column;
   align-items: flex-start;
@@ -390,9 +391,9 @@
   clip: auto;
   white-space: nowrap;
   font-family: var(--font);
-  font-size: 0.95em;
+  font-size: 0.78em;
   font-weight: 600;
-  letter-spacing: 0.18em;
+  letter-spacing: 0.14em;
   line-height: 1;
   color: var(--text);
   background: none;
@@ -400,9 +401,9 @@
 }
 [data-theme="obsidian"] .wordmark-sub {
   font-family: var(--font);
-  font-size: 0.7em;
+  font-size: 0.6em;
   font-weight: 500;
-  letter-spacing: 0.2em;
+  letter-spacing: 0.16em;
   line-height: 1.15;
   text-transform: uppercase;
   white-space: nowrap;

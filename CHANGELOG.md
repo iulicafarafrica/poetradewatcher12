@@ -1,5 +1,15 @@
 # Poe Trade Watcher — Changelog
 
+## 2.9.74
+
+Smaller wordmark.
+
+### Changed
+- The “Poe Trade Watcher” lockup is now 18 px with smaller type (0.78em / 0.6em) and slightly tighter tracking, so the header no longer dominates the panel. The full name is unchanged, still on two lines.
+
+### Notes
+- Visual only; Chrome package only.
+
 ## 2.9.73
 
 The Obsidian redesign, integrated and finished.

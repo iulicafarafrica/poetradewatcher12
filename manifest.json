@@ -2,10 +2,18 @@
   "manifest_version": 3,
   "name": "Poe Trade Watcher - Conquerors of Wraeclast ready",
   "description": "Save Path of Exile 1 and 2 trade items, track prices, build collections, and get Discord or ntfy alerts.",
-  "version": "2.9.73",
+  "version": "2.9.74",
   "author": "Poe Trade Watcher",
   "minimum_chrome_version": "116",
-  "permissions": ["storage", "sidePanel", "alarms", "notifications", "unlimitedStorage", "scripting", "offscreen"],
+  "permissions": [
+    "storage",
+    "sidePanel",
+    "alarms",
+    "notifications",
+    "unlimitedStorage",
+    "scripting",
+    "offscreen"
+  ],
   "host_permissions": [
     "https://www.pathofexile.com/*",
     "https://poe.ninja/*"
@@ -45,10 +53,19 @@
         "https://www.pathofexile.com/trade2/*",
         "https://www.pathofexile.com/trade/*"
       ],
-      "js": ["ptc-games.js", "ptc-poe1.js", "ptc-poe2.js", "ptc-settings.js", "item-utils.js", "ptc-sound.js", "content.js"],
-      "css": ["content.css"],
+      "js": [
+        "ptc-games.js",
+        "ptc-poe1.js",
+        "ptc-poe2.js",
+        "ptc-settings.js",
+        "item-utils.js",
+        "ptc-sound.js",
+        "content.js"
+      ],
+      "css": [
+        "content.css"
+      ],
       "run_at": "document_idle"
     }
   ]
 }
-
