@@ -1,5 +1,12 @@
 # Poe Trade Watcher — Changelog
 
+## 2.9.72
+
+Version bump so the store accepts the build.
+
+### Notes
+- No functional or visual changes: this is the 2.9.71 Obsidian build repackaged under a new version number.
+
 ## 2.9.71
 
 The Obsidian Reliquary pass: the default theme rebuilt around the chosen mockup.
