@@ -75,7 +75,7 @@ const DEFAULT_SETTINGS = globalThis.PTC_SETTINGS
 const THEMES = [
   { id: 'auto', name: 'Match system', swatch: ['#11141b', '#5b8cff', '#e4e9f1'] },
   { id: 'midnight', name: 'Midnight', swatch: ['#11141b', '#262d3a', '#5b8cff'] },
-  { id: 'graphite', name: 'Graphite', swatch: ['#131315', '#2a2a2f', '#7fb3e8'] },
+  { id: 'graphite', name: 'Obsidian', swatch: ['#0a0908', '#1a150f', '#d8b56a'] },
   { id: 'ember', name: 'Ember', swatch: ['#16110d', '#312823', '#ff9a4d'] },
   { id: 'forest', name: 'Forest', swatch: ['#0f1512', '#27332c', '#a8d95a'] },
   { id: 'daylight', name: 'Daylight', swatch: ['#e4e9f1', '#fbfcfe', '#2f6bdd'] },

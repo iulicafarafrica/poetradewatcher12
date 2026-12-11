@@ -1,5 +1,21 @@
 # Poe Trade Watcher — Changelog
 
+## 2.9.71
+
+The Obsidian Reliquary pass: the default theme rebuilt around the chosen mockup.
+
+### Changed
+- **Default theme is now Obsidian** (the existing `graphite` theme, relabelled): warm near-black surfaces, hairline gold, a double rule under the header, corner ticks on cards, stamped price chips, 3 px corners and uppercase tabs.
+- **Readable type**: item names, modifiers, tags, metadata and buttons use Segoe UI at slightly larger sizes; Cinzel is kept only for the “Poe Trade Watcher” wordmark. Muted text is lighter so small labels clear the contrast on the near-black background.
+- **Buttons and links**: detail actions use the gold primary treatment and 3 px radii; wiki links keep their brand casing (“poe2db”, not “POE2DB”).
+
+### Fixed
+- **Keyboard focus ring**: `:focus-visible` referenced an undefined `--ring` token, so the outline was dropped in every theme. It now follows the theme accent.
+- **Card titles wrapping after two words**: the price space was reserved on the whole card body and again on the name, leaving about 70 px for the title. It is reserved once, so “Tempest Salvation” stays on one line.
+
+### Notes
+- Visual only: no markup, behaviour, storage or permissions changed. Chrome package only for this version; the Firefox build was not regenerated.
+
 ## 2.9.70
 
 Two fixes from the review of 2.9.69.

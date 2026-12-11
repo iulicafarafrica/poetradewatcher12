@@ -19,6 +19,10 @@
   --radius-sm: 8px;
   --radius: 12px;
   --radius-lg: 16px;
+  /* Focus ring used by :focus-visible in sidepanel.css. It follows the theme
+     accent; without it the outline declaration was invalid and keyboard focus
+     had no visible indicator in any theme. */
+  --ring: var(--accent);
 }
 
 :root,
@@ -114,86 +118,102 @@
 
 /* -------------------------------------------------------------- */
 
+/*
+ * Obsidian Reliquary: warm near-black, hairline gold, parchment-white text.
+ * The id stays "graphite" so an existing selection keeps working; the picker
+ * label is "Obsidian".
+ */
 [data-theme="graphite"] {
   color-scheme: dark;
 
+  --radius-sm: 3px;
+  --radius: 4px;
+  --radius-lg: 6px;
+
   /* surfaces */
-  --bg: #0b0d10;
-  --surface: #15181e;
-  --surface-2: #1c2129;
-  --surface-3: #262e38;
-  --surface-sunken: #080a0d;
-  --surface-raised: #191e26;
-  --overlay: rgba(3, 5, 8, 0.66);
+  --bg: #0a0908;
+  --surface: #12100d;
+  --surface-2: #17130e;
+  --surface-3: #201a12;
+  --surface-sunken: #0c0a08;
+  --surface-raised: #1a150f;
+  --overlay: rgba(3, 3, 2, 0.68);
 
   /* borders */
-  --line: #2a313d;
-  --line-soft: rgba(255, 255, 255, 0.06);
-  --line-strong: #4b5768;
+  --line: #332b1e;
+  --line-soft: rgba(255, 235, 190, 0.06);
+  --line-strong: #52452c;
 
   /* text */
-  --text: #eef1f6;
-  --text-2: #c8d0dc;
-  --muted: #8d96a5;
+  --text: #f2e9d6;
+  --text-2: #d8cbb2;
+  --muted: #b6a98f;
 
   /* accent */
-  --accent: #7fb3e8;
-  --accent-text: #7fb3e8;
-  --accent-soft: #5c7fa4;
-  --accent-line: rgba(127, 179, 232, 0.42);
-  --accent-tint: rgba(127, 179, 232, 0.12);
-  --accent-tint-2: rgba(127, 179, 232, 0.2);
-  --accent-tint-3: rgba(127, 179, 232, 0.3);
-  --on-accent: #08101f;
-  --accent-glow: rgba(127, 179, 232, 0.1);
+  --accent: #d8b56a;
+  --accent-text: #e6c884;
+  --accent-soft: #8a6f3c;
+  --accent-line: rgba(216, 181, 106, 0.45);
+  --accent-tint: rgba(216, 181, 106, 0.12);
+  --accent-tint-2: rgba(216, 181, 106, 0.2);
+  --accent-tint-3: rgba(216, 181, 106, 0.3);
+  --on-accent: #171208;
+  --accent-glow: rgba(216, 181, 106, 0.1);
 
   /* states */
-  --success: #57cf95;
-  --success-text: #57cf95;
-  --success-tint: rgba(87, 207, 149, 0.12);
-  --success-line: rgba(87, 207, 149, 0.36);
-  --on-success: #04150d;
+  --success: #8fc47f;
+  --success-text: #9ccf8c;
+  --success-tint: rgba(143, 196, 127, 0.12);
+  --success-line: rgba(143, 196, 127, 0.36);
+  --on-success: #0d1608;
 
-  --danger: #f0796b;
-  --danger-text: #f0796b;
-  --danger-tint: rgba(240, 121, 107, 0.12);
-  --danger-line: rgba(240, 121, 107, 0.36);
-  --on-danger: #1a0705;
+  --danger: #d9776a;
+  --danger-text: #e08a7d;
+  --danger-tint: rgba(217, 119, 106, 0.12);
+  --danger-line: rgba(217, 119, 106, 0.36);
+  --on-danger: #190705;
 
-  --info: #a8a3e8;
-  --info-text: #a8a3e8;
-  --info-tint: rgba(168, 163, 232, 0.13);
-  --info-line: rgba(168, 163, 232, 0.36);
+  --info: #9cc2f0;
+  --info-text: #a8cbf3;
+  --info-tint: rgba(156, 194, 240, 0.12);
+  --info-line: rgba(156, 194, 240, 0.34);
 
   --warm: #d8b56a;
-  --warm-text: #d8b56a;
+  --warm-text: #e6c884;
   --warm-tint: rgba(216, 181, 106, 0.12);
-  --warm-line: rgba(216, 181, 106, 0.38);
+  --warm-line: rgba(216, 181, 106, 0.4);
 
-  /* item rarities: gold rare, blue crafted/fractured, magenta desecrated */
-  --r-normal: #c7cedb;
-  --r-magic: #8b8bff;
-  --r-rare: #e8c85a;
-  --r-unique: #d98a4a;
-  --r-gem: #35c3b4;
-  --r-currency: #b9a06a;
-  --r-corrupt: #d64545;
-  --r-implicit: #9fb0c8;
-  --r-crafted: #7fc4ff;
-  --r-fractured: #7fc4ff;
-  --r-enchant: #c79cff;
-  --r-rune: #9d8cff;
-  --r-explicit: #8b8bff;
-  --r-desec: #e07acc;
-  --r-skill: #8b8bff;
+  /* wordmark: gold capitals on the near-black bar */
+  --wm-top: #fbe9bb;
+  --wm-mid: #e8c684;
+  --wm-bot: #b98d42;
+  --wm-sub: #c2a465;
+  --wm-mark: #d0aa63;
+
+  /* item rarities: gold rare, blue magic/crafted, magenta desecrated */
+  --r-normal: #d6ccb8;
+  --r-magic: #9aa8ef;
+  --r-rare: #e8cf78;
+  --r-unique: #d08a3e;
+  --r-gem: #6cc9b6;
+  --r-currency: #c3a970;
+  --r-corrupt: #d95555;
+  --r-implicit: #a8b6c8;
+  --r-crafted: #9cc2f0;
+  --r-fractured: #e3c168;
+  --r-enchant: #d0a0ee;
+  --r-rune: #a99aef;
+  --r-explicit: #9aa8ef;
+  --r-desec: #d99ae0;
+  --r-skill: #9aa8ef;
 
   /* effects */
-  --shadow-1: 0 1px 2px rgba(0, 0, 0, 0.42);
-  --shadow-2: 0 18px 48px rgba(0, 0, 0, 0.56);
-  --shadow-icon: 0 2px 8px rgba(0, 0, 0, 0.45);
-  --scroll-thumb: #3d4552;
-  --topbar-bg: rgba(11, 13, 16, 0.92);
-  --tabs-bg: rgba(11, 13, 16, 0.95);
+  --shadow-1: 0 1px 2px rgba(0, 0, 0, 0.5);
+  --shadow-2: 0 18px 48px rgba(0, 0, 0, 0.6);
+  --shadow-icon: 0 2px 8px rgba(0, 0, 0, 0.5);
+  --scroll-thumb: #4a3e2a;
+  --topbar-bg: rgba(10, 9, 8, 0.92);
+  --tabs-bg: rgba(10, 9, 8, 0.95);
 }
 
 /* -------------------------------------------------------------- */

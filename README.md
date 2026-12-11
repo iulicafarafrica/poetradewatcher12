@@ -6,7 +6,7 @@
 
 **Save any Path of Exile 1 or 2 trade listing, keep it with every modifier and price, import your Path of Building gear, and get told the moment a price moves.**
 
-![version](https://img.shields.io/badge/version-2.9.70-c9a227?style=flat-square)
+![version](https://img.shields.io/badge/version-2.9.71-c9a227?style=flat-square)
 ![licence](https://img.shields.io/badge/licence-MIT-3fb950?style=flat-square)
 ![manifest](https://img.shields.io/badge/manifest-v3-2f81f7?style=flat-square)
 ![chrome](https://img.shields.io/badge/Chrome-116%2B-4285f4?style=flat-square)
@@ -388,7 +388,7 @@ measures above 4.5:1.
 
 | Theme | Mood |
 | --- | --- |
-| **Graphite** *(default)* | Neutral dark grey, gold accents |
+| **Obsidian** *(default)* | Warm near-black, hairline gold, stamped prices |
 | **Midnight** | Deep blue-black |
 | **Ember** | Warm charcoal with ember orange |
 | **Forest** | Dark green-black |
@@ -404,7 +404,7 @@ bronze on the light themes so it stays readable.
 
 | Setting | Default | What it does |
 | --- | --- | --- |
-| Theme | Graphite | Palette, also in the header picker |
+| Theme | Obsidian | Palette, also in the header picker |
 | Text size | Large | Small, Medium, Large, Extra large |
 | League | Auto | Detect from the trade site, or pin one per game |
 | Hardcore | off | Use the Hardcore variant of the league |

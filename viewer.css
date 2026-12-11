@@ -121,7 +121,7 @@ body.viewer-page {
 
 .viewer-name {
   margin: 0;
-  font: 600 21px/1.2 "Cambria", Georgia, serif;
+  font: 600 21px/1.2 var(--font);
   overflow-wrap: anywhere;
 }
 
