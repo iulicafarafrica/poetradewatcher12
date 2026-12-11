@@ -8,8 +8,8 @@
  * Infiltrator for the Shadow; poe2db spells the second one "Master-at-Arms",
  * so both spellings are matched (see ascendancyClassMatch).
  *
- * The two new classes have no class picture on poe2db yet, so their icon is
- * empty and the panel simply shows no image for them.
+ * The Duelist and Shadow pictures (IconStrDexFour / IconDexIntFour) were
+ * added by poe2db with the 1.0.0 launch.
  *
  * PoE 1: the passive skill tree data Path of Building ships for patch 3.29,
  * which lists the seven base classes (Scion included) with their three
@@ -62,12 +62,12 @@ const POE2_ASCENDANCIES = [
   },
   {
     class: 'Duelist',
-    icon: '',
+    icon: 'https://cdn.poe2db.tw/image/Art/2DArt/UIImages/Common/IconStrDexFour.webp',
     ascendancies: ['Knight', 'Master at Arms'],
   },
   {
     class: 'Shadow',
-    icon: '',
+    icon: 'https://cdn.poe2db.tw/image/Art/2DArt/UIImages/Common/IconDexIntFour.webp',
     ascendancies: ['Assassin', 'Infiltrator'],
   },
 ];

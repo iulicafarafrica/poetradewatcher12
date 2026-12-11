@@ -1,5 +1,16 @@
 # Poe Trade Watcher — Changelog
 
+## 2.9.67
+
+The two new classes have their pictures now.
+
+### Changed
+- **Duelist and Shadow class icons**: poe2db published `IconStrDexFour.webp` and `IconDexIntFour.webp` with the 1.0.0 launch, so the build picker and build headers show them instead of no image. Verified live against the CDN (HTTP 200) before adding.
+
+### Notes
+- The trade league endpoint now lists **Conquerors of Wraeclast** and **HC Conquerors of Wraeclast** (checked 11 December), so the panel picks the challenge league automatically once its cached list refreshes — no code change needed.
+- Craft of Exile beta still serves patch **0.5.5.5** data, so imports of brand-new 1.0 bases/stats may miss modifiers until CoE publishes its 1.0 tables. The extension fetches that data live; there is nothing to update on our side.
+
 ## 2.9.66
 
 Graphite Royale, properly this time: the redesign is in the shared components, not only in theme tokens.
