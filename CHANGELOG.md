@@ -1,5 +1,12 @@
 # Poe Trade Watcher — Changelog
 
+## 2.9.61
+
+Graphite Royale, made legible at a glance.
+
+### Changed
+- **The item price now sits in the top-right corner of the detail hero**, as in the approved mockup, instead of travelling with the tag row under the name. The card edge is a full warm-gold inset line and the panel background is a graphite gradient. Visual only, graphite theme only; nothing was removed.
+
 ## 2.9.60
 
 Graphite, refined.
