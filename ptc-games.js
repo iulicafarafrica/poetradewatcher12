@@ -35,7 +35,7 @@
       permanentLeagues: ['standard', 'hardcore'],
       ninjaUrl: 'https://poe.ninja/poe2/api/economy/exchange/current/overview',
       coeGame: 'poe2',
-      statsGroups: ['explicit', 'fractured', 'desecrated'],
+      statsGroups: ['explicit', 'crafted', 'fractured', 'desecrated'],
       wikiBase: 'https://poe2wiki.net/wiki/',
       dbBase: 'https://poe2db.tw/us/',
       tabPattern: 'https://www.pathofexile.com/trade2/*',

@@ -1,5 +1,22 @@
 # Poe Trade Watcher — Changelog
 
+## 2.9.75
+
+Aligned with the live PoE 2 1.0 trade data.
+
+### Changed
+- **Trade category map** (PoE 2): added Spears, Flails, Traps, Talismans and Rods; Bucklers now use their own `armour.buckler` category, and Fishing Rods the site's `weapon.rod` id. Item class derivation also recognises “Barter Trap” style bases and “Fishing Rod”.
+- **Stat table**: PoE 2 now indexes the `crafted` stat group (1,062 live entries) alongside explicit, fractured and desecrated, so crafted modifiers on imports resolve to the site's stat ids.
+
+### Verified live (11 December 2026, 1.0 release)
+- `/data/leagues` lists **Conquerors of Wraeclast** and **HC Conquerors of Wraeclast**; the panel already picks the challenge league automatically.
+- `/data/filters` publishes `weapon.spear`, `weapon.flail`, `weapon.trap`, `weapon.talisman`, `weapon.rod` and `armour.buckler`.
+- Craft of Exile beta still serves **0.5.5.5** data.
+- The extension reads no PoE 2 client log, and none is needed: the league and query come from the open trade tab URL and the public trade API.
+
+### Notes
+- Chrome package only; the Firefox build was not regenerated.
+
 ## 2.9.74
 
 Smaller wordmark.

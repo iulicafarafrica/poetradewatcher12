@@ -402,6 +402,16 @@ async function testGameProfiles() {
   ok(one.tradeCategoryByClass === null, 'PoE 1 asks the site for no category');
   eq(two.tradeCategoryByClass['body armours'], 'armour.chest', 'PoE 2 maps an item class to a category');
   eq(two.tradeCategoryByClass.foci, 'armour.focus', 'PoE 2 maps foci');
+  /* Categories published by the trade API with the 1.0 launch. */
+  eq(two.tradeCategoryByClass.spears, 'weapon.spear', 'PoE 2 maps spears');
+  eq(two.tradeCategoryByClass.flails, 'weapon.flail', 'PoE 2 maps flails');
+  eq(two.tradeCategoryByClass.traps, 'weapon.trap', 'PoE 2 maps traps');
+  eq(two.tradeCategoryByClass.talismans, 'weapon.talisman', 'PoE 2 maps talismans');
+  eq(two.tradeCategoryByClass.bucklers, 'armour.buckler', 'PoE 2 maps bucklers to their own category');
+  eq(two.tradeCategoryByClass['fishing rods'], 'weapon.rod', 'PoE 2 maps fishing rods');
+  eq(GAMES.config('poe2').statsGroups.indexOf('crafted') !== -1, true, 'PoE 2 indexes the crafted stat group');
+  eq(globalThis.PTC && globalThis.PTC.itemClassFromBase('Basket Trap'), 'Traps', 'a trap base derives its item class');
+  eq(globalThis.PTC && globalThis.PTC.itemClassFromBase('Fishing Rod'), 'Fishing Rods', 'a fishing rod keeps its class');
 
   eq(one.defaultCurrency, 'chaos', 'PoE 1 prices in chaos');
   eq(two.defaultCurrency, 'divine', 'PoE 2 prices in divine');

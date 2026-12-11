@@ -901,6 +901,8 @@
     [/\b(claw)\b/i, 'Claws'],
     [/\b(flail)\b/i, 'Flails'],
     [/\b(spear)\b/i, 'Spears'],
+    [/\btrap\b/i, 'Traps'],
+    [/\bfishing rod\b/i, 'Fishing Rods'],
     [/\b(staff)\b/i, 'Staves'],
     [/\b(sword)\b/i, 'One Hand Swords'],
     [/\b(axe)\b/i, 'One Hand Axes'],
