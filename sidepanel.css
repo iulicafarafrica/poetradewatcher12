@@ -2111,6 +2111,123 @@ textarea {
   color: var(--success-text);
 }
 
+/*
+ * Graphite Royale: the graphite theme, refined. Visual only - every control
+ * keeps its place and behaviour; only surfaces, radii and emphasis change.
+ * Scoped to the graphite theme so the other themes keep their own character.
+ */
+[data-theme="graphite"] .icon-btn {
+  border: 1px solid var(--line);
+  border-radius: 50%;
+  background: var(--surface-2);
+  color: var(--text-2);
+}
+
+[data-theme="graphite"] .support-btn {
+  border-radius: 999px;
+  background: rgba(0, 0, 0, 0.28);
+}
+
+[data-theme="graphite"] .game-switch {
+  border-radius: 999px;
+  padding: 3px;
+}
+
+[data-theme="graphite"] .game-option {
+  border-radius: 999px;
+  padding: 6px 12px;
+}
+
+[data-theme="graphite"] .game-option.active {
+  background: var(--surface-3);
+  color: var(--text);
+  box-shadow: var(--shadow-1);
+}
+
+[data-theme="graphite"] .league-pill {
+  border-radius: 999px;
+  background: var(--surface-sunken);
+}
+
+[data-theme="graphite"] .tab.active {
+  color: var(--text);
+}
+
+[data-theme="graphite"] .tab.active::after {
+  background: var(--warm);
+}
+
+[data-theme="graphite"] #search,
+[data-theme="graphite"] #bookmarkSearch,
+[data-theme="graphite"] #sort {
+  border-radius: 10px;
+  background: var(--surface-sunken);
+}
+
+[data-theme="graphite"] .card {
+  border-radius: 14px;
+  background: linear-gradient(180deg, var(--surface-2), var(--surface));
+  box-shadow: inset 3px 0 0 var(--warm-line);
+}
+
+[data-theme="graphite"] .card:hover {
+  box-shadow: var(--shadow-1), inset 3px 0 0 var(--warm-line);
+}
+
+[data-theme="graphite"] .card-icon,
+[data-theme="graphite"] .hero-icon {
+  border-color: var(--warm-line);
+  background: radial-gradient(circle at 35% 25%, var(--surface-3), var(--surface-sunken) 75%);
+  box-shadow: inset 0 0 0 2px var(--surface-sunken), inset 0 0 0 3px var(--warm-line);
+}
+
+[data-theme="graphite"] .hero {
+  border-radius: 14px;
+  background: linear-gradient(180deg, var(--surface-2), var(--surface));
+}
+
+[data-theme="graphite"] .action {
+  min-height: 30px;
+  border-radius: 10px;
+  background: var(--surface-sunken);
+  font-size: 12px;
+}
+
+[data-theme="graphite"] .tool-card {
+  border-radius: 14px;
+  background: linear-gradient(180deg, var(--surface-2), var(--surface));
+}
+
+[data-theme="graphite"] .assign-row {
+  border-radius: 10px;
+  background: var(--surface-sunken);
+}
+
+[data-theme="graphite"] .poe-tt {
+  border-radius: 14px;
+  background: linear-gradient(180deg, var(--surface-sunken), var(--bg));
+}
+
+[data-theme="graphite"] .tt-header {
+  border-bottom: 1px solid var(--warm-line);
+  padding-bottom: 9px;
+}
+
+[data-theme="graphite"] .price-history {
+  border-radius: 14px;
+}
+
+[data-theme="graphite"] .mini-btn,
+[data-theme="graphite"] .ghost-btn,
+[data-theme="graphite"] .primary-btn,
+[data-theme="graphite"] .modal-input {
+  border-radius: 10px;
+}
+
+[data-theme="graphite"] .modal-input {
+  background: var(--surface-sunken);
+}
+
 /* ------------------------------- views --------------------------------- */
 
 .view {

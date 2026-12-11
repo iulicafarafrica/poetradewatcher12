@@ -1,4 +1,4 @@
-# AMO submission — Poe Trade Watcher 2.9.59
+# AMO submission — Poe Trade Watcher 2.9.60
 
 Everything needed for https://addons.mozilla.org/developers/ → **Submit a New Add-on**
 → **On this site**.
@@ -10,7 +10,7 @@ owner has.
 
 ## Upload
 
-- **File:** `poe_trade_watcher-2.9.59.zip` (from `PoeTradeFirefox/dist/`)
+- **File:** `poe_trade_watcher-2.9.60.zip` (from `PoeTradeFirefox/dist/`)
 - **Platforms:** Desktop only. The interface is built for a side panel or a
   sidebar; Firefox for Android has neither.
 - **Source code:** not needed. Every shipped file is plain, unminified
@@ -102,7 +102,7 @@ Poe Trade Watcher adds one-click actions and alerts directly on the official tra
 
 Up to date: ready for Covens, the current Path of Exile 1 league, and for Path of Exile 2 1.0.0, including the Duelist and Shadow classes and their ascendancies.
 
-★ NEW IN 2.9.59
+★ NEW IN 2.9.60
 
 • First Firefox release, built from the same code as the Chrome and Edge versions
 • The interface lives in the Firefox sidebar; the toolbar button opens and closes it
@@ -112,6 +112,7 @@ Up to date: ready for Covens, the current Path of Exile 1 league, and for Path o
 • A restored backup keeps a search address only if it is a real trade link
 • Path of Exile 2 1.0.0: Duelist and Shadow, with Knight, Master at Arms, Assassin and Infiltrator
 • Builds stay in their own game: an item or an imported build can no longer be assigned to the other game's build
+• Graphite theme refined: deeper surfaces, gold tab emphasis and softer cards, with every control unchanged
 
 ★ ON THE TRADE PAGE
 

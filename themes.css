@@ -118,23 +118,23 @@
   color-scheme: dark;
 
   /* surfaces */
-  --bg: #131315;
-  --surface: #1a1a1d;
-  --surface-2: #212125;
-  --surface-3: #2a2a2f;
-  --surface-sunken: #0f0f11;
-  --surface-raised: #1d1d20;
+  --bg: #101216;
+  --surface: #171b21;
+  --surface-2: #1e232b;
+  --surface-3: #262c35;
+  --surface-sunken: #0d1015;
+  --surface-raised: #1b1f26;
   --overlay: rgba(3, 5, 8, 0.66);
 
   /* borders */
-  --line: #33343a;
+  --line: #2b323d;
   --line-soft: rgba(255, 255, 255, 0.06);
-  --line-strong: #4a4c53;
+  --line-strong: #46505f;
 
   /* text */
-  --text: #ededee;
-  --text-2: #c6c7cc;
-  --muted: #94949b;
+  --text: #eef1f6;
+  --text-2: #c8d0dc;
+  --muted: #8d96a5;
 
   /* accent */
   --accent: #7fb3e8;
@@ -165,10 +165,10 @@
   --info-tint: rgba(168, 163, 232, 0.13);
   --info-line: rgba(168, 163, 232, 0.36);
 
-  --warm: #d3b183;
-  --warm-text: #d3b183;
-  --warm-tint: rgba(211, 177, 131, 0.12);
-  --warm-line: rgba(211, 177, 131, 0.32);
+  --warm: #d8b56a;
+  --warm-text: #d8b56a;
+  --warm-tint: rgba(216, 181, 106, 0.12);
+  --warm-line: rgba(216, 181, 106, 0.38);
 
   /* item rarities: gold rare, blue crafted/fractured, magenta desecrated */
   --r-normal: #c7cedb;
@@ -191,9 +191,9 @@
   --shadow-1: 0 1px 2px rgba(0, 0, 0, 0.42);
   --shadow-2: 0 18px 48px rgba(0, 0, 0, 0.56);
   --shadow-icon: 0 2px 8px rgba(0, 0, 0, 0.45);
-  --scroll-thumb: #3d3f45;
-  --topbar-bg: rgba(19, 19, 21, 0.88);
-  --tabs-bg: rgba(19, 19, 21, 0.94);
+  --scroll-thumb: #3d4552;
+  --topbar-bg: rgba(16, 18, 22, 0.9);
+  --tabs-bg: rgba(16, 18, 22, 0.94);
 }
 
 /* -------------------------------------------------------------- */

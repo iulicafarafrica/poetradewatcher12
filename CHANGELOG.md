@@ -1,5 +1,16 @@
 # Poe Trade Watcher — Changelog
 
+## 2.9.60
+
+Graphite, refined.
+
+### Changed
+- **The graphite theme has deeper slate surfaces and softer hairlines**, with the warm gold used more deliberately: the active tab, the item-card edge and the icon frames. Cards and detail panels get larger radii and a subtle vertical gradient; the game switch and league pill are fully rounded; header icon buttons are circular.
+- **Visual only.** No markup, behaviour, storage or permissions changed, and nothing was removed: theme picker, settings button and the coffee button stay in the header, and every view (saved items, import, builds, watchers, tools, settings) keeps all of its controls. The other themes are untouched.
+
+### Tests
+- 213 (importer/schema/CoE/PoB limits), 117 (worker), 27 (search rules) — unchanged, CSS only. Firefox build: `web-ext lint` 0 errors, 0 warnings, 0 notices.
+
 ## 2.9.59
 
 The audit fixes, in the order they were found.
