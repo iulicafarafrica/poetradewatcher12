@@ -1,5 +1,12 @@
 # Poe Trade Watcher — Changelog
 
+## 2.9.62
+
+The header mark now matches the simple shield from the mockup.
+
+### Changed
+- **Wordmark shield redrawn**: a plain gold outline with a flat top and a solid orange diamond in the centre, without the pointed top and tick marks of the old mark. The store/toolbar icon files are unchanged.
+
 ## 2.9.61
 
 Graphite Royale, made legible at a glance.
