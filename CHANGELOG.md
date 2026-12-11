@@ -1,5 +1,12 @@
 # Poe Trade Watcher — Changelog
 
+## 2.9.63
+
+The same shield everywhere now.
+
+### Changed
+- **Toolbar and store icons redrawn to match the header mark**: flat-topped gold shield with a solid orange diamond, rasterised from the updated `icons/icon.svg` at 16/32/48/128. The 2.9.62 header mark in `sidepanel.html` is unchanged.
+
 ## 2.9.62
 
 The header mark now matches the simple shield from the mockup.
