@@ -32,6 +32,7 @@ const FILES = [
   'privacy.css',
   'privacy.html',
   'privacy.js',
+  'redesign.css',
   'ptc-features.js',
   'ptc-games.js',
   'ptc-modtext.js',

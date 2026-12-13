@@ -15,7 +15,7 @@ Aligned with the live PoE 2 1.0 trade data.
 - The extension reads no PoE 2 client log, and none is needed: the league and query come from the open trade tab URL and the public trade API.
 
 ### Notes
-- Chrome package only; the Firefox build was not regenerated.
+- Chrome and Firefox packages built from the same source; the Firefox sidebar behaviour is unchanged.
 
 ## 2.9.74
 
