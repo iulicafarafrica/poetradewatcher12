@@ -13,9 +13,10 @@ owner has.
 - **File:** `poe-trade-watcher-2.9.76.zip` (from `PoeTradeFirefox/dist/`)
 - **Platforms:** Desktop only. The interface is built for a side panel or a
   sidebar; Firefox for Android has neither.
-- **Source code:** not needed. Every shipped file is plain, unminified
-  JavaScript written for this add-on, except the vendored `pako.min.js`
-  (see Notes for Reviewers).
+- **Source code:** yes. Attach `poe-trade-watcher-2.9.76-source.zip`; the same
+  tree is public at tag `2.9.76`. The only minified file is the upstream
+  `pako.min.js` (links and checksum below), and `tools/build-firefox.js` is the
+  build step that produces the Firefox files.
 
 ## Listing fields
 
@@ -233,10 +234,10 @@ AMO's field accepts 3,000 characters; this text is about 2,500, so it fits
 without truncation.
 
 ```
-No source package is needed: the full source is public at
-https://github.com/iulicafarafrica/poetradewatcher12 (tag 2.9.76) and every file
-in the zip is plain, readable JavaScript, except the vendored pako.min.js below.
-Nothing is bundled or templated.
+The source is attached as poe-trade-watcher-2.9.76-source.zip and is also public
+at https://github.com/iulicafarafrica/poetradewatcher12 (tag 2.9.76). Every file
+in the add-on is plain, readable JavaScript, except the vendored pako.min.js
+below. Nothing else is bundled or templated.
 
 Exact build for this version:
   git clone https://github.com/iulicafarafrica/poetradewatcher12
