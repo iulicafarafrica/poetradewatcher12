@@ -9,7 +9,7 @@ Clearer answer when a build code has no gear.
 - Regression test added for the tree-only case (227 assertions).
 
 ### Notes
-- Chrome package; the Firefox build stays on 2.9.75 until it is rebuilt.
+- Chrome and Firefox packages built from the same source; the Firefox sidebar behaviour is unchanged.
 
 ## 2.9.75
 

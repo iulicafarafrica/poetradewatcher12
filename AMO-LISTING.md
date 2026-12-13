@@ -1,4 +1,4 @@
-# AMO submission — Poe Trade Watcher 2.9.75
+# AMO submission — Poe Trade Watcher 2.9.76
 
 Everything needed for https://addons.mozilla.org/developers/ → **Submit a New Add-on**
 → **On this site**.
@@ -10,7 +10,7 @@ owner has.
 
 ## Upload
 
-- **File:** `poe-trade-watcher-2.9.75.zip` (from `PoeTradeFirefox/dist/`)
+- **File:** `poe-trade-watcher-2.9.76.zip` (from `PoeTradeFirefox/dist/`)
 - **Platforms:** Desktop only. The interface is built for a side panel or a
   sidebar; Firefox for Android has neither.
 - **Source code:** not needed. Every shipped file is plain, unminified
@@ -102,7 +102,7 @@ Poe Trade Watcher adds one-click actions and alerts directly on the official tra
 
 Up to date: ready for the current Path of Exile 1 league and for Path of Exile 2 1.0.0, including Conquerors of Wraeclast, the Duelist and Shadow classes and their ascendancies.
 
-★ NEW IN 2.9.75
+★ NEW IN 2.9.76
 
 • New Obsidian theme: flat rows, hairline surfaces and one brass accent, with Barlow Semi Condensed. Item detail, builds, import, settings and dialogs use the same language
 • Full "Poe Trade Watcher" wordmark, now smaller in the header
@@ -110,6 +110,7 @@ Up to date: ready for the current Path of Exile 1 league and for Path of Exile 2
 • New trade categories: spears, flails, traps, talismans and rods; bucklers filter on their own category
 • Crafted modifiers are indexed for import searches
 • Path of Building imports with legacy variants no longer fail
+• A build code that contains only the passive tree now says it has no equipped items and how to share it again with the gear
 • Browser sync reports an oversized payload clearly; trade API calls no longer send the account cookie; hidden trade tabs stop polling
 • Graphite remains available in the theme picker
 
@@ -228,46 +229,52 @@ Grinding Gear Games. Path of Exile is a trademark of Grinding Gear Games.
 
 ## Notes for Reviewers
 
-AMO's field accepts 3,000 characters; this text is about 2,200, so it fits
+AMO's field accepts 3,000 characters; this text is about 2,500, so it fits
 without truncation.
 
 ```
 No source package is needed: the full source is public at
-https://github.com/iulicafarafrica/poetradewatcher12 and every file in the zip
-is plain, readable JavaScript. Nothing is minified, bundled or templated.
+https://github.com/iulicafarafrica/poetradewatcher12 (tag 2.9.76) and every file
+in the zip is plain, readable JavaScript, except the vendored pako.min.js below.
+Nothing is bundled or templated.
 
-One build step, for transparency: the Firefox package is the shared source with
-lines marked "chrome-only" removed, so the package carries no Chrome-only API.
-tools/build-firefox.js does that and fails the build if such a call survives.
-No code is generated or rewritten; only whole lines are dropped. The Chrome and
-Edge packages use the same files without that step.
+Exact build for this version:
+  git clone https://github.com/iulicafarafrica/poetradewatcher12
+  git checkout 2.9.76
+  node tools/build-firefox.js
+  cd ../PoeTradeFirefox
+  npx web-ext build --source-dir . --artifacts-dir dist
+
+tools/build-firefox.js copies the shared source, drops lines marked "chrome-only"
+(so no Chrome-only API ships in the Firefox package) and writes the Firefox
+manifest. It fails the build if such a call survives. No code is generated or
+rewritten; only whole lines are removed.
 
 Third-party library: pako 2.1.0 (MIT AND Zlib), unmodified, from the official
 release.
   https://github.com/nodeca/pako/blob/2.1.0/dist/pako.min.js
   https://github.com/nodeca/pako/tree/2.1.0/lib
-The shipped pako.min.js is byte-identical to that release file (46,859 bytes),
-SHA-256 EDE2693A4A6A5126B9D35669062B358ECAB6AE7B9B86A1CF302FEB45A8514907.
-It inflates Path of Building codes. No other third-party code is included.
+The shipped pako.min.js is byte-identical (46,859 bytes), SHA-256
+EDE2693A4A6A5126B9D35669062B358ECAB6AE7B9B86A1CF302FEB45A8514907.
+It inflates Path of Building codes. No other third-party code is included. The
+Cinzel and Barlow Semi Condensed fonts are unmodified woff2 files with their OFL
+licences next to them.
 
 Permissions: storage, unlimitedStorage (2,000 items, 200 builds, price history
 and an icon cache exceed the default quota; nothing is uploaded), alarms and
 notifications for the watcher, scripting only for "Read page", which reads a
 Mobalytics build tab the user already has open. beta.craftofexile.com,
-mobalytics.gg, discord.com, discordapp.com and ntfy.sh are optional
-permissions requested at the moment of use, never at install. There is no
-"tabs" permission.
+mobalytics.gg, discord.com, discordapp.com and ntfy.sh are optional permissions
+requested at the moment of use, never at install. There is no "tabs" permission.
 
-The manifest declares data_collection_permissions.required = ["none"]. The
-add-on has no server, no analytics and no telemetry; it reads the public trade
-API on www.pathofexile.com and contacts Discord or ntfy only if the user
-configures them. Full detail is in the privacy policy.
+The manifest declares data_collection_permissions.required = ["none"]. No server,
+analytics or telemetry. The add-on reads the public trade API on
+www.pathofexile.com and contacts Discord or ntfy only if the user configures them.
 
 To test without a Path of Exile account: open
-https://www.pathofexile.com/trade/search/Standard, run a search, and the
-extension adds a toolbar plus Save / Watch buttons to each listing. The
-toolbar button opens the sidebar. Build import, watchers and alert channels
-need no account.
+https://www.pathofexile.com/trade/search/Standard, run a search, and the extension
+adds a toolbar plus Save / Watch buttons to each listing. The toolbar button opens
+the sidebar. Build import, watchers and alert channels need no account.
 
 Issues: https://github.com/iulicafarafrica/poetradewatcher12/issues
 ```
