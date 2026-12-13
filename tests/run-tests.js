@@ -358,6 +358,23 @@ async function testImporter() {
   eq(variants.items[0].name, 'Abyssus (Legacy)', 'the selected legacy variant is kept in the name');
   eq(variants.items[1].name, 'Abyssus', 'the selected "Current" variant keeps the plain name');
 
+  /* A tree-only code (empty slots, no <Item>) must explain what is missing
+     instead of a bare refusal. */
+  const treeOnly = '<PathOfBuilding2><Build level="6" className="Ranger"/>'
+    + '<Items activeItemSet="1"><ItemSet id="1">'
+    + '<Slot name="Helmet" itemId="0"/><Slot name="Body Armour" itemId="0"/>'
+    + '</ItemSet></Items></PathOfBuilding2>';
+  let treeOnlyError = null;
+  try {
+    NEW.parseBuildXml(treeOnly);
+  } catch (error) {
+    treeOnlyError = error;
+  }
+  ok(treeOnlyError && /no equipped items/i.test(treeOnlyError.message),
+    'a tree-only code says that it has no equipped items');
+  ok(treeOnlyError && /Share again/i.test(treeOnlyError.message),
+    'and explains how to export a code with the gear');
+
   /* ------------------------------------------------------------------ */
   /* The old importer must not understand a PoE 1 build                   */
   /* ------------------------------------------------------------------ */

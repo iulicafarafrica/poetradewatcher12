@@ -1,5 +1,16 @@
 # Poe Trade Watcher — Changelog
 
+## 2.9.76
+
+Clearer answer when a build code has no gear.
+
+### Changed
+- A code that contains only the passive tree (every slot has `itemId="0"` and there is no `<Item>` block) now says exactly that, and tells the player to equip the gear in Path of Building and use Share again. Before, the message was the shorter “The build code contains no equipped gear.”
+- Regression test added for the tree-only case (227 assertions).
+
+### Notes
+- Chrome package; the Firefox build stays on 2.9.75 until it is rebuilt.
+
 ## 2.9.75
 
 Aligned with the live PoE 2 1.0 trade data.

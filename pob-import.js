@@ -512,7 +512,12 @@
       parsed.game = game;
       items.push(Object.assign(parsed, { slot: slot.slot }));
     });
-    if (!items.length) throw new Error('The build code contains no equipped gear.');
+    if (!items.length) {
+      /* Some planners export the passive tree only: every slot is empty and
+         there is no <Item> block to import. Say what is missing and how to get
+         a code that includes the gear, instead of a bare refusal. */
+      throw new Error('This build code has no equipped items. In Path of Building, equip the gear, then use Share again so the items are included.');
+    }
     return { game, build, items };
   }
 
