@@ -14,11 +14,13 @@
 /* ---------------------------------------------------------------- tokens */
 
 :root {
-  --font: "Segoe UI", system-ui, -apple-system, "Helvetica Neue", sans-serif;
+  /* Barlow Semi Condensed is the shared UI face of the redesign; the @font-face
+     rules are in redesign.css. Every theme only swaps the colour tokens. */
+  --font: "Barlow Semi Condensed", "Segoe UI", system-ui, -apple-system, "Helvetica Neue", sans-serif;
   --font-mono: "Cascadia Mono", Consolas, "SF Mono", ui-monospace, monospace;
-  --radius-sm: 8px;
-  --radius: 12px;
-  --radius-lg: 16px;
+  --radius-sm: 4px;
+  --radius: 6px;
+  --radius-lg: 8px;
   /* Focus ring used by :focus-visible in sidepanel.css. It follows the theme
      accent; without it the outline declaration was invalid and keyboard focus
      had no visible indicator. */

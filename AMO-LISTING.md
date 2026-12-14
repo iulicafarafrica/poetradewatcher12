@@ -1,4 +1,4 @@
-# AMO submission — Poe Trade Watcher 2.9.77
+# AMO submission — Poe Trade Watcher 2.9.78
 
 Everything needed for https://addons.mozilla.org/developers/ → **Submit a New Add-on**
 → **On this site**.
@@ -10,11 +10,11 @@ owner has.
 
 ## Upload
 
-- **File:** `poe-trade-watcher-2.9.77.zip` (from `PoeTradeFirefox/dist/`)
+- **File:** `poe-trade-watcher-2.9.78.zip` (from `PoeTradeFirefox/dist/`)
 - **Platforms:** Desktop only. The interface is built for a side panel or a
   sidebar; Firefox for Android has neither.
-- **Source code:** yes. Attach `poe-trade-watcher-2.9.77-source.zip`; the same
-  tree is public at tag `2.9.77`. The only minified file is the upstream
+- **Source code:** yes. Attach `poe-trade-watcher-2.9.78-source.zip`; the same
+  tree is public at tag `2.9.78`. The only minified file is the upstream
   `pako.min.js` (links and checksum below), and `tools/build-firefox.js` is the
   build step that produces the Firefox files.
 
@@ -103,8 +103,9 @@ Poe Trade Watcher adds one-click actions and alerts directly on the official tra
 
 Up to date: ready for the current Path of Exile 1 league and for Path of Exile 2 1.0.0, including Conquerors of Wraeclast, the Duelist and Shadow classes and their ascendancies.
 
-★ NEW IN 2.9.77
+★ NEW IN 2.9.78
 
+• Every theme follows the Obsidian redesign: Midnight, Graphite, Ember, Forest, Daylight and Sand now use the same flat rows, Barlow Semi Condensed and compact radii, with their own colours
 • The add-on name in the manifest is now simply "Poe Trade Watcher" (the 1.0 launch suffix is gone)
 • New Obsidian theme: flat rows, hairline surfaces and one brass accent, with Barlow Semi Condensed. Item detail, builds, import, settings and dialogs use the same language
 • Full "Poe Trade Watcher" wordmark, now smaller in the header
@@ -235,14 +236,14 @@ AMO's field accepts 3,000 characters; this text is about 2,500, so it fits
 without truncation.
 
 ```
-The source is attached as poe-trade-watcher-2.9.77-source.zip and is also public
-at https://github.com/iulicafarafrica/poetradewatcher12 (tag 2.9.77). Every file
+The source is attached as poe-trade-watcher-2.9.78-source.zip and is also public
+at https://github.com/iulicafarafrica/poetradewatcher12 (tag 2.9.78). Every file
 in the add-on is plain, readable JavaScript, except the vendored pako.min.js
 below. Nothing else is bundled or templated.
 
 Exact build for this version:
   git clone https://github.com/iulicafarafrica/poetradewatcher12
-  git checkout 2.9.77
+  git checkout 2.9.78
   node tools/build-firefox.js
   cd ../PoeTradeFirefox
   npx web-ext build --source-dir . --artifacts-dir dist

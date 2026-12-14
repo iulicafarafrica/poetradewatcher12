@@ -1,5 +1,17 @@
 # Poe Trade Watcher — Changelog
 
+## 2.9.78
+
+Every theme now follows the Obsidian redesign.
+
+### Changed
+- Midnight, Graphite, Ember, Forest, Daylight and Sand use the same flat rows, hairlines, Barlow Semi Condensed type and compact radii as Obsidian; only the colour tokens differ.
+- The old rounded “Graphite Royale” override block and the remaining Cinzel font-family uses are gone, so the header, item detail, builds, import, settings and dialogs look the same in every palette.
+- Tabs gap tightened so the five tabs fit at the default text size in every theme.
+
+### Notes
+- Chrome, Edge and Firefox packages rebuilt from the same source; the Firefox build is 2.9.78.
+
 ## 2.9.77
 
 The manifest name is the product name again.

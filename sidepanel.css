@@ -138,7 +138,7 @@ textarea {
 /* "POE" carries the mark; the rest is a caption, small and tracked, the way a
    logo lockup reads. */
 .wordmark-main {
-  font-family: 'Cinzel', 'Trajan Pro', Georgia, 'Times New Roman', serif;
+  font-family: var(--font);
   font-size: 14px;
   font-weight: 700;
   letter-spacing: 0.12em;
@@ -151,7 +151,7 @@ textarea {
 }
 
 .wordmark-sub {
-  font-family: 'Cinzel', 'Trajan Pro', Georgia, 'Times New Roman', serif;
+  font-family: var(--font);
   font-size: 9.5px;
   font-weight: 600;
   letter-spacing: 0.2em;
@@ -541,7 +541,7 @@ textarea {
 }
 
 .card-name {
-  font-family: 'Cinzel', 'Trajan Pro', Georgia, 'Times New Roman', serif;
+  font-family: var(--font);
   font-size: 14px;
   font-weight: 600;
   line-height: 1.3;
@@ -824,7 +824,7 @@ textarea {
 }
 
 .hero-name {
-  font-family: 'Cinzel', 'Trajan Pro', Georgia, 'Times New Roman', serif;
+  font-family: var(--font);
   font-size: 16px;
   font-weight: 600;
   line-height: 1.25;
@@ -939,7 +939,7 @@ textarea {
 
 .tt-name,
 .tt-type {
-  font-family: 'Cinzel', 'Trajan Pro', Georgia, 'Times New Roman', serif;
+  font-family: var(--font);
   font-size: 15px;
   font-weight: 600;
   line-height: 1.3;
@@ -1210,7 +1210,7 @@ textarea {
 
 .build-name {
   color: var(--warm-text);
-  font-family: 'Cinzel', 'Trajan Pro', Georgia, 'Times New Roman', serif;
+  font-family: var(--font);
   font-size: 13.5px;
   font-weight: 600;
   letter-spacing: 0.02em;
@@ -1327,7 +1327,7 @@ textarea {
 }
 
 .build-item-name {
-  font-family: 'Cinzel', 'Trajan Pro', Georgia, 'Times New Roman', serif;
+  font-family: var(--font);
   font-size: 13px;
   font-weight: 600;
   letter-spacing: 0.01em;
@@ -1786,7 +1786,7 @@ textarea {
 
 .alert-head h3 {
   margin: 0;
-  font-family: 'Cinzel', 'Trajan Pro', Georgia, 'Times New Roman', serif;
+  font-family: var(--font);
   font-size: 12px;
   font-weight: 600;
   color: var(--warm-text);
@@ -1992,7 +1992,7 @@ textarea {
   border: 0;
   background: transparent;
   color: var(--muted);
-  font-family: 'Cinzel', 'Trajan Pro', Georgia, 'Times New Roman', serif;
+  font-family: var(--font);
   font-size: 11px;
   font-weight: 600;
   letter-spacing: 0.04em;
@@ -2182,195 +2182,6 @@ textarea {
 .tab.active .tab-badge {
   background: var(--success-tint);
   color: var(--success-text);
-}
-
-/*
- * Graphite Royale: the graphite theme, refined. Visual only - every control
- * keeps its place and behaviour; only surfaces, radii and emphasis change.
- * Scoped to the graphite theme so the other themes keep their own character.
- */
-[data-theme="graphite"] .icon-btn {
-  border: 1px solid var(--line);
-  border-radius: 50%;
-  background: var(--surface-2);
-  color: var(--text-2);
-}
-
-[data-theme="graphite"] .support-btn {
-  border-radius: 999px;
-  background: rgba(0, 0, 0, 0.28);
-}
-
-[data-theme="graphite"] .game-switch {
-  border-radius: 999px;
-  padding: 3px;
-}
-
-[data-theme="graphite"] .game-option {
-  border-radius: 999px;
-  padding: 6px 12px;
-}
-
-[data-theme="graphite"] .game-option.active {
-  background: var(--surface-3);
-  color: var(--text);
-  box-shadow: var(--shadow-1);
-}
-
-[data-theme="graphite"] .league-pill {
-  border-radius: 999px;
-  background: var(--surface-sunken);
-}
-
-[data-theme="graphite"] .tab.active {
-  color: var(--text);
-}
-
-[data-theme="graphite"] .tab.active::after {
-  background: var(--warm);
-}
-
-[data-theme="graphite"] #search,
-[data-theme="graphite"] #bookmarkSearch,
-[data-theme="graphite"] #sort {
-  border-radius: 10px;
-  background: var(--surface-sunken);
-}
-
-[data-theme="graphite"] body {
-  background:
-    radial-gradient(900px 320px at 50% -160px, var(--warm-tint), transparent 65%),
-    linear-gradient(180deg, #15181d, #101216 55%, #0b0d10);
-}
-
-[data-theme="graphite"] .topbar {
-  border-bottom-color: var(--warm-line);
-}
-
-[data-theme="graphite"] .card {
-  border-radius: 14px;
-  background: linear-gradient(180deg, var(--surface-2), var(--surface));
-  box-shadow: inset 3px 0 0 var(--warm);
-}
-
-[data-theme="graphite"] .card:hover {
-  box-shadow: var(--shadow-1), inset 3px 0 0 var(--warm);
-}
-
-[data-theme="graphite"] .card-icon,
-[data-theme="graphite"] .hero-icon {
-  border-color: var(--warm-line);
-  background: radial-gradient(circle at 35% 25%, var(--surface-3), var(--surface-sunken) 75%);
-  box-shadow: inset 0 0 0 2px var(--surface-sunken), inset 0 0 0 3px var(--warm-line);
-}
-
-[data-theme="graphite"] .hero {
-  position: relative;
-  border-radius: 14px;
-  background: linear-gradient(180deg, var(--surface-2), var(--surface));
-  box-shadow: inset 3px 0 0 var(--warm);
-}
-
-/* The price sits in the hero's top-right corner, as in the mockup, instead of
-   travelling with the tag row underneath the name. */
-[data-theme="graphite"] .hero-text {
-  padding-right: 104px;
-}
-
-[data-theme="graphite"] .hero .tag.price {
-  position: absolute;
-  top: 12px;
-  right: 14px;
-  padding: 0;
-  border: 0;
-  background: transparent;
-  color: var(--text);
-  font-size: 13px;
-  font-weight: 700;
-  white-space: nowrap;
-}
-
-[data-theme="graphite"] .action {
-  min-height: 30px;
-  border-radius: 10px;
-  background: var(--surface-sunken);
-  font-size: 12px;
-}
-
-[data-theme="graphite"] .tool-card {
-  border-radius: 14px;
-  background: linear-gradient(180deg, var(--surface-2), var(--surface));
-}
-
-[data-theme="graphite"] .assign-row {
-  border-radius: 10px;
-  background: var(--surface-sunken);
-}
-
-[data-theme="graphite"] .poe-tt {
-  border-radius: 14px;
-  background: linear-gradient(180deg, var(--surface-sunken), var(--bg));
-}
-
-[data-theme="graphite"] .tt-header {
-  border-bottom: 1px solid var(--warm-line);
-  padding-bottom: 9px;
-}
-
-[data-theme="graphite"] .price-history {
-  border-radius: 14px;
-}
-
-/* Closer to the approved mockup: serif item names, the list price in the
-   card's top-right corner (under the "Open for details" marker, which stays),
-   and the two-line wordmark at matched sizes. */
-[data-theme="graphite"] .wordmark-main {
-  font-size: 14px;
-  letter-spacing: 0.16em;
-}
-
-[data-theme="graphite"] .wordmark-sub {
-  font-size: 9.5px;
-  letter-spacing: 0.2em;
-}
-
-[data-theme="graphite"] .card-name,
-[data-theme="graphite"] .hero-name,
-[data-theme="graphite"] .tt-name,
-[data-theme="graphite"] .tt-type {
-  font-family: 'Cinzel', 'Trajan Pro', Georgia, 'Times New Roman', serif;
-}
-
-[data-theme="graphite"] .card {
-  padding: 14px;
-}
-
-[data-theme="graphite"] .hero {
-  padding: 14px;
-}
-
-[data-theme="graphite"] .card .tag.price {
-  position: absolute;
-  top: 32px;
-  right: 12px;
-  padding: 0;
-  border: 0;
-  background: transparent;
-  color: var(--text);
-  font-size: 13px;
-  font-weight: 700;
-  white-space: nowrap;
-}
-
-[data-theme="graphite"] .mini-btn,
-[data-theme="graphite"] .ghost-btn,
-[data-theme="graphite"] .primary-btn,
-[data-theme="graphite"] .modal-input {
-  border-radius: 10px;
-}
-
-[data-theme="graphite"] .modal-input {
-  background: var(--surface-sunken);
 }
 
 /* ------------------------------- views --------------------------------- */
@@ -2749,7 +2560,7 @@ textarea {
   overflow: hidden;
   white-space: normal;
   line-height: 1.3;
-  font-family: 'Cinzel', 'Trajan Pro', Georgia, 'Times New Roman', serif;
+  font-family: var(--font);
   font-size: 13px;
   font-weight: 600;
   letter-spacing: 0.01em;
@@ -3071,7 +2882,7 @@ textarea {
 .settings-form legend {
   padding: 0 7px;
   color: var(--warm-text);
-  font-family: 'Cinzel', 'Trajan Pro', Georgia, 'Times New Roman', serif;
+  font-family: var(--font);
   font-size: 11px;
   font-weight: 700;
   line-height: 1;
@@ -3576,7 +3387,7 @@ a.coe-link:hover {
 
 .pob-build-head .pob-build-name {
   color: var(--warm-text);
-  font-family: 'Cinzel', 'Trajan Pro', Georgia, 'Times New Roman', serif;
+  font-family: var(--font);
   font-size: 13.5px;
   font-weight: 600;
   letter-spacing: 0.02em;
@@ -3658,7 +3469,7 @@ a.coe-link:hover {
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
-  font-family: 'Cinzel', 'Trajan Pro', Georgia, 'Times New Roman', serif;
+  font-family: var(--font);
   font-size: 13px;
   font-weight: 600;
   letter-spacing: 0.01em;

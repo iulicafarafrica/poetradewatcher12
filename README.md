@@ -6,7 +6,7 @@
 
 **Save any Path of Exile 1 or 2 trade listing, keep it with every modifier and price, import your Path of Building gear, and get told the moment a price moves.**
 
-![version](https://img.shields.io/badge/version-2.9.77-c9a227?style=flat-square)
+![version](https://img.shields.io/badge/version-2.9.78-c9a227?style=flat-square)
 ![licence](https://img.shields.io/badge/licence-MIT-3fb950?style=flat-square)
 ![manifest](https://img.shields.io/badge/manifest-v3-2f81f7?style=flat-square)
 ![chrome](https://img.shields.io/badge/Chrome-116%2B-4285f4?style=flat-square)
@@ -382,22 +382,22 @@ Every search the extension builds follows the same rules, for both games:
 
 ## 9. Themes
 
-Six palettes on one token system; the dark ones are lifted out of near-black and
-the light ones have a floor so cards are never white on white. Every text token
-measures above 4.5:1.
+Seven palettes on one token system. Every theme uses the Obsidian layout and
+Barlow Semi Condensed, so switching themes changes only the colours. The dark
+ones are lifted out of near-black and the light ones have a floor so cards are
+never white on white. Every text token measures above 4.5:1.
 
 | Theme | Mood |
 | --- | --- |
-| **Obsidian** *(default)* | Warm near-black, flat rows, one brass accent, Barlow Semi Condensed |
-| **Graphite** | Neutral dark grey with gold accents, the pre-redesign look |
+| **Obsidian** *(default)* | Warm near-black, flat rows, one brass accent |
+| **Graphite** | Neutral dark grey with a cool blue accent |
 | **Midnight** | Deep blue-black |
 | **Ember** | Warm charcoal with ember orange |
 | **Forest** | Dark green-black |
 | **Daylight** | Clean light neutral |
 | **Sand** | Warm light parchment |
 
-The picker lives behind the palette button in the header; the gold logo turns
-bronze on the light themes so it stays readable.
+The picker lives behind the palette button in the header.
 
 ---
 
