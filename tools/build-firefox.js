@@ -76,13 +76,11 @@ function firefoxManifest(chrome) {
     return Object.assign({}, entry, { js: js });
   });
 
-  /* AMO caps the manifest name at 45 characters (Chrome allows 75), so the
-     Firefox name drops a trailing " ready" - and only that - to fit. */
-  let firefoxName = chrome.name;
-  if (firefoxName.length > 45) {
-    const withoutReady = firefoxName.replace(/\s+ready$/i, '');
-    firefoxName = (withoutReady.length <= 45 ? withoutReady : firefoxName.slice(0, 45)).trimEnd();
-  }
+  /* The Firefox add-on title is the product name itself. The Chrome Web Store
+     keeps its launch suffix ("Conquerors of Wraeclast ready"); AMO caps the
+     manifest name at 45 characters and the listing title is "Poe Trade
+     Watcher", so the generated Firefox manifest says exactly that. */
+  const firefoxName = 'Poe Trade Watcher';
 
   const manifest = {
     manifest_version: 3,

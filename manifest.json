@@ -1,8 +1,8 @@
 {
   "manifest_version": 3,
-  "name": "Poe Trade Watcher - Conquerors of Wraeclast ready",
+  "name": "Poe Trade Watcher",
   "description": "Save Path of Exile 1 and 2 trade items, track prices, build collections, and get Discord or ntfy alerts.",
-  "version": "2.9.76",
+  "version": "2.9.77",
   "author": "Poe Trade Watcher",
   "minimum_chrome_version": "116",
   "permissions": [

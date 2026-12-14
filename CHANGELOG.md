@@ -1,5 +1,13 @@
 # Poe Trade Watcher — Changelog
 
+## 2.9.77
+
+The manifest name is the product name again.
+
+### Changed
+- `manifest.json` name is now **“Poe Trade Watcher”** on Chrome and Edge, and the generated Firefox manifest uses the same name. The “Conquerors of Wraeclast ready” launch suffix is gone; the toolbar title was already “Poe Trade Watcher”.
+- Chrome, Edge and Firefox packages rebuilt from the same source.
+
 ## 2.9.76
 
 Clearer answer when a build code has no gear.
