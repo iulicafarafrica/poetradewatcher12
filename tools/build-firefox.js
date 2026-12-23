@@ -27,6 +27,8 @@ const FILES = [
   'content.css',
   'content.js',
   'item-utils.js',
+  'mobile-launcher.html',
+  'mobile-launcher.js',
   'pako.min.js',
   'pob-import.js',
   'privacy.css',
@@ -95,6 +97,12 @@ function firefoxManifest(chrome) {
         /* Nothing is collected: there is no analytics and no server of ours.
            Alerts only carry what the user asked to send to their own webhook. */
         data_collection_permissions: { required: ['none'] },
+      },
+      /* Without this key AMO lists the add-on for desktop Firefox only. The
+         Android build has no sidebar API; background.js opens the panel in
+         a tab there instead. */
+      gecko_android: {
+        strict_min_version: '142.0',
       },
     },
     permissions: permissions,
@@ -194,6 +202,7 @@ function main() {
   console.log('  permissions: ' + manifest.permissions.join(', '));
   console.log('  optional: ' + (manifest.optional_permissions || []).join(', '));
   console.log('  panel: sidebar_action -> ' + manifest.sidebar_action.default_panel);
+  console.log('  Android: panel opens as a tab (no sidebar API on Firefox for Android)');
   console.log('  background: ' + manifest.background.scripts.join(', '));
   console.log('  chrome-only lines removed (background.js, sidepanel.js): ' + dropped);
 }

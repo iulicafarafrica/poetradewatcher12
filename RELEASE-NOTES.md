@@ -1,9 +1,22 @@
 # Poe Trade Watcher — release notes
 
 Everything between 2.9.9 and 2.9.50, grouped by area rather than by version.
-Current version: **2.9.78**.
+Current version: **2.9.80**.
 
 ---
+
+## 2.9.80
+
+- **Expired watchers stop for good**: switched off on disk, no request spent on
+  them, and the alarm is cleared when nothing enabled is left. The worker
+  harness now copies storage like the browser instead of sharing references.
+- **Search watches are per game**: the same query id and league in PoE 1 and
+  PoE 2 are two watches, and instant listings carry their game.
+- **Maximum price fails closed**: unreadable prices, unknown currencies and
+  unavailable rates no longer notify a watch with a maximum price.
+- **Alert broadcasts catch failures** at every fire-and-forget call site.
+- **Firefox for Android (142+)**: the toolbar launcher opens the panel in a tab;
+  desktop Firefox keeps the sidebar and toggles it synchronously.
 
 ## Trade page
 
@@ -127,9 +140,9 @@ Current version: **2.9.78**.
 
 ## Tests
 
-- 199 assertions: profiles, importer, CoE payload, dates, Discord text.
-- 50 assertions: the worker — watchers, targets, sounds, build export, Discord
-  send, build delete, clear-with-imports.
+- 227 assertions: profiles, importer, CoE payload, dates, Discord text, limits.
+- 151 assertions: the worker — watchers, expiry, search watches, max price,
+  targets, sounds, build export, Discord send, build delete, clear-with-imports.
 - 27 assertions: search rules — rune exclusion, the required/optional split,
   leagues, the status value.
 

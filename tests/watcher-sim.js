@@ -42,14 +42,21 @@ function createBrowser() {
   const notifications = [];
   const soundRequests = [];
   const state = { fetchMode: 'available', fetchCalls: 0, discordPosts: [], fetchUrls: [], storageWrites: 0 };
+  /* Real chrome.storage copies values in and out as JSON. Returning the live
+     object would let a handler's local mutation appear "persisted" even when
+     the handler never writes it back, hiding lost-write bugs. */
+  const clone = (value) => (value === undefined ? undefined : JSON.parse(JSON.stringify(value)));
 
   const localGet = (keys) => Promise.resolve((() => {
     const out = {};
-    if (keys == null) return Object.assign(out, store);
+    if (keys == null) {
+      Object.keys(store).forEach((key) => { out[key] = clone(store[key]); });
+      return out;
+    }
     const list = typeof keys === 'string' ? [keys] : (Array.isArray(keys) ? keys : Object.keys(keys));
     list.forEach((key) => {
-      if (Object.prototype.hasOwnProperty.call(store, key)) out[key] = store[key];
-      else if (keys && typeof keys === 'object' && !Array.isArray(keys)) out[key] = keys[key];
+      if (Object.prototype.hasOwnProperty.call(store, key)) out[key] = clone(store[key]);
+      else if (keys && typeof keys === 'object' && !Array.isArray(keys)) out[key] = clone(keys[key]);
     });
     return out;
   })());
@@ -76,7 +83,7 @@ function createBrowser() {
         get: localGet,
         set: (obj) => {
           state.storageWrites += 1;
-          Object.assign(store, obj);
+          Object.keys(obj).forEach((key) => { store[key] = clone(obj[key]); });
           return Promise.resolve();
         },
       },
@@ -226,14 +233,44 @@ function createBrowser() {
   await run('checkWatchers(true)');
   eq(notifications.length, 0, 'the sold alert is not repeated');
 
-  const expired = store.watchedItems;
-  expired[0].expiresAt = Date.now() - 1000;
+  const expired = store.watchedItems.map((entry) => ({ ...entry, expiresAt: Date.now() - 1000 }));
   await run('chrome.storage.local.set({ watchedItems: ' + JSON.stringify(expired) + ' })');
   notifications.length = 0;
+  state.fetchUrls.length = 0;
   await run('checkWatchers(true)');
   eq(watcher().status, 'expired', 'an expired watcher stops');
-  eq(watcher().enabled, false, 'and is switched off');
+  eq(watcher().enabled, false, 'and is switched off on disk, not only in the check snapshot');
   eq(notifications.map((n) => n.title), ['Watcher expired'], 'the user is told');
+  eq(state.fetchUrls.length, 0, 'and no trade request is spent on the expired watcher');
+  ok(!alarms.has('ptc-watch-check'), 'the last watcher expiring clears the alarm');
+  state.fetchUrls.length = 0;
+  await run('checkWatchers(true)');
+  eq(state.fetchUrls.length, 0, 'the expired watcher is not checked again');
+  eq(notifications.length, 1, 'and its expiry is not announced twice');
+
+  /* A watcher already marked expired by an older version could still be
+     enabled: it must be switched off without a second announcement. */
+  await run('chrome.storage.local.set({ watchedItems: ' + JSON.stringify([{
+    ...record,
+    id: 'w-legacy', itemId: 'legacy-item', name: 'Legacy expired',
+    status: 'expired', enabled: true, expiresAt: Date.now() - 1000,
+  }]) + ' })');
+  notifications.length = 0;
+  state.fetchUrls.length = 0;
+  await run('checkWatchers(true)');
+  eq(watcher().enabled, false, 'a legacy expired watcher is switched off too');
+  eq(watcher().status, 'expired', 'and stays expired');
+  eq(notifications.length, 0, 'without announcing the expiry again');
+  eq(state.fetchUrls.length, 0, 'and without a trade request');
+  ok(!alarms.has('ptc-watch-check'), 'and no alarm is left behind');
+
+  /* A check must never write its snapshot's "enabled" over a user's pause. */
+  await run('chrome.storage.local.set({ watchedItems: ' + JSON.stringify([{
+    ...record,
+    id: 'w-paused', itemId: 'paused-item', name: 'Paused', status: 'available', enabled: false,
+  }]) + ' })');
+  await run('saveWatchResults([{ id: "w-paused", itemId: "paused-item", enabled: true, status: "available", lastChecked: 1 }])');
+  eq(watcher().enabled, false, 'a check never re-enables a watcher the user paused');
 
   /* A search watch costs a search plus a fetch per cycle, so it has a floor of
      fifteen minutes even when the item watchers are set to one. */
@@ -247,6 +284,76 @@ function createBrowser() {
   await run('chrome.storage.local.set({ ptcSearchWatches: ' + searchWatch(Date.now() - 20 * 60000) + ' })');
   const due = await run('checkSearchWatches(false)');
   eq(due.checked, 1, 'after 15 minutes it is checked');
+
+  /* ---- search watches stay per game and a maximum price fails closed ---- */
+  await run('chrome.storage.local.set({ ptcSearchWatches: [] })');
+  const swPoe1 = await run('handleSearchWatchAdd(' + JSON.stringify({
+    id: 'sw-poe1', name: 'PoE1 watch', game: 'poe1', league: 'Standard',
+    queryId: 'shared-query', filters: {}, maxPrice: 0, enabled: true,
+  }) + ')');
+  eq(swPoe1.count, 1, 'a PoE 1 search watch is saved');
+  const swPoe2 = await run('handleSearchWatchAdd(' + JSON.stringify({
+    id: 'sw-poe2', name: 'PoE2 watch', game: 'poe2', league: 'Standard',
+    queryId: 'shared-query', filters: {}, maxPrice: 0, enabled: true,
+  }) + ')');
+  eq(swPoe2.count, 2, 'the same query id in the other game is a separate watch, not a replacement');
+  eq((store.ptcSearchWatches || []).map((entry) => entry.game + ':' + entry.name).sort(),
+    ['poe1:PoE1 watch', 'poe2:PoE2 watch'], 'both games keep their own search watch');
+  const swSameGame = await run('handleSearchWatchAdd(' + JSON.stringify({
+    name: 'PoE1 watch renamed', game: 'poe1', league: 'standard',
+    queryId: 'shared-query', filters: {}, maxPrice: 0, enabled: true,
+  }) + ')');
+  eq(swSameGame.count, 2, 'the same query in the same game still replaces its watch');
+  eq(((store.ptcSearchWatches || []).find((entry) => entry.game === 'poe1') || {}).name,
+    'PoE1 watch renamed', 'and the replaced watch is the PoE 1 one');
+  await run('chrome.storage.local.set({ ptcSearchWatches: '
+    + JSON.stringify((store.ptcSearchWatches || []).filter((entry) => entry.game === 'poe1')) + ' })');
+
+  const swSender = { id: 'sandbox', url: 'https://www.pathofexile.com/trade2/search/poe2/Standard/shared-query' };
+  const swListing = (payload) => browser.dispatch({ type: 'ptc:searchwatch:listing', payload }, swSender);
+  const swCrossGame = await swListing({
+    game: 'poe2', league: 'Standard', queryId: 'shared-query', id: 'cross-game-1',
+    name: 'PoE 2 listing', priceText: '1 divine', account: 'seller',
+  });
+  eq(swCrossGame && swCrossGame.matched, 0, 'a PoE 2 listing does not match the PoE 1 watch with the same query id');
+  const swOwnGame = await swListing({
+    game: 'poe1', league: 'Standard', queryId: 'shared-query', id: 'cross-game-2',
+    name: 'PoE 1 listing', priceText: '1 divine', account: 'seller',
+  });
+  eq(swOwnGame && swOwnGame.matched, 1, 'the PoE 1 listing matches its own game watch');
+
+  const swPrices = {
+    'poe2:standard': {
+      game: 'poe2', league: 'Standard', primary: 'divine',
+      rates: { divine: 1, chaos: 0.5 }, names: {}, fetchedAt: Date.now(),
+    },
+  };
+  await run('chrome.storage.local.set({ ptcPriceCache: ' + JSON.stringify(swPrices)
+    + ', ptcSearchWatches: ' + JSON.stringify([{
+      id: 'sw-max', name: 'Cheap only', game: 'poe2', league: 'Standard',
+      queryId: 'max-query', filters: {}, maxPrice: 1, enabled: true, seen: {}, notified: {},
+    }]) + ' })');
+  let swCase = 0;
+  const swMatches = async (priceText) => {
+    swCase += 1;
+    const response = await swListing({
+      game: 'poe2', league: 'Standard', queryId: 'max-query', id: 'price-' + swCase,
+      name: 'Priced item', priceText, account: 'seller',
+    });
+    return response && response.matched;
+  };
+  eq(await swMatches('2 divine'), 0, 'a listing above the maximum price is ignored');
+  eq(await swMatches('2 x Divine'), 0, 'the "x" price spelling is parsed for the maximum check too');
+  eq(await swMatches('1 divine'), 1, 'a listing exactly at the maximum price matches');
+  eq(await swMatches('0.5 divine'), 1, 'a listing below the maximum price matches');
+  eq(await swMatches('1 chaos'), 1, 'a cheaper currency converts through the cached rates');
+  eq(await swMatches('offer only'), 0, 'an unreadable price fails closed when a maximum is set');
+  eq(await swMatches('50 foo'), 0, 'an unknown currency fails closed when a maximum is set');
+  await run('chrome.storage.local.set({ ptcPriceCache: {} })');
+  const swFetchBefore = state.fetchCalls;
+  eq(await swMatches('1 divine'), 0, 'without rates a maximum-price watch fails closed instead of announcing');
+  eq(state.fetchCalls - swFetchBefore, 1, 'and it asked for the rates once before deciding');
+  await run('chrome.storage.local.set({ ptcSearchWatches: [], ptcPriceCache: {} })');
 
   /* ---- target price ---- */
   const cache = {
@@ -743,6 +850,30 @@ function createBrowser() {
     + ' try { await readBoundedText(stream, 1000000); return "not thrown"; }'
     + ' catch (error) { return error.message; } })()');
   eq(boundedRead, 'Response is too large.', 'a streamed body stops as soon as it passes the bound');
+
+  /* ---- fire-and-forget alert broadcasts catch their own failures ---- */
+  let rejected = null;
+  const onUnhandled = (reason) => { rejected = reason; };
+  process.on('unhandledRejection', onUnhandled);
+  try {
+    await run('globalThis.__auditOriginalBroadcast = broadcastAlert;'
+      + ' broadcastAlert = async () => { throw new Error("simulated broadcast failure"); };');
+    await run('chrome.storage.local.set({ watchedItems: [], ptcPriceCache: {}, ptcSettings: {} })');
+    await run('handleWatchAdd(' + JSON.stringify(record) + ')');
+    state.fetchMode = 'available';
+    await run('checkWatchers(true)');
+    state.fetchMode = 'cheaper';
+    await run('checkWatchers(true)');
+    const sellerAlert = await browser.dispatch({
+      type: 'ptc:seller:alert', ign: 'AuditSeller', itemName: 'Audit Item', ignKey: 'auditeur',
+    });
+    ok(sellerAlert && sellerAlert.ok, 'a seller alert is answered even when the alert broadcast fails');
+    await new Promise((resolve) => setTimeout(resolve, 30));
+    eq(rejected, null, 'a failing alert broadcast never becomes an unhandled rejection');
+  } finally {
+    process.off('unhandledRejection', onUnhandled);
+    await run('broadcastAlert = globalThis.__auditOriginalBroadcast; delete globalThis.__auditOriginalBroadcast;');
+  }
 
   console.log('PASS ' + passed + ' assertions');
 })().catch((error) => {

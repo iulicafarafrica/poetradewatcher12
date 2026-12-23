@@ -51,44 +51,109 @@ const SEARCH_STATUS = (globalThis.PTC_GAMES && globalThis.PTC_GAMES.TRADE_STATUS
 const SEARCH_STATUS_ANY = (globalThis.PTC_GAMES && globalThis.PTC_GAMES.TRADE_STATUS
   && globalThis.PTC_GAMES.TRADE_STATUS.any) || 'any';
 
-/* Chrome opens the side panel from the toolbar button. Firefox has no side
-   panel API, so the same click toggles the sidebar instead; the two browsers
-   share one source and only this branch differs. Every line marked
-   "chrome-only" is dropped when the Firefox package is built, so that package
-   contains no Chrome API call at all. */
+/* Chrome opens the side panel from the toolbar button. Firefox desktop has no
+   side panel API, so the same click toggles the sidebar instead. Firefox for
+   Android has neither a side panel nor a sidebar, so the same button opens
+   sidepanel.html as an ordinary tab (plus a tiny popup launcher, because a tap
+   on the extensions-menu item is not guaranteed to reach action.onClicked).
+   The two browsers share one source and only this branch differs. Every line
+   marked "chrome-only" is dropped when the Firefox package is built, so that
+   package contains no Chrome API call at all. */
 const HAS_SIDE_PANEL = !!(chrome.sidePanel && chrome.sidePanel.setPanelBehavior); // chrome-only
 // chrome-only: const HAS_SIDE_PANEL = false;
 try { // chrome-only
   if (HAS_SIDE_PANEL) chrome.sidePanel.setPanelBehavior({ openPanelOnActionClick: true }); // chrome-only
 } catch (_) {} // chrome-only
-if (!HAS_SIDE_PANEL && chrome.action && chrome.action.onClicked && chrome.sidebarAction) {
+
+/* Firefox desktop exposes sidebarAction because the manifest declares
+   sidebar_action; Firefox for Android has no sidebar API at all. Detect the
+   capability instead of testing the platform. */
+const HAS_SIDEBAR_ACTION = !!(chrome.sidebarAction
+  && typeof chrome.sidebarAction.toggle === 'function');
+const PANEL_PAGE = chrome.runtime && typeof chrome.runtime.getURL === 'function'
+  ? chrome.runtime.getURL('sidepanel.html')
+  : '';
+const MOBILE_LAUNCHER_PAGE = chrome.runtime && typeof chrome.runtime.getURL === 'function'
+  ? chrome.runtime.getURL('mobile-launcher.html')
+  : '';
+let panelTabId = null;
+
+/* Open the panel UI as a regular tab and reuse that tab on the next tap,
+   instead of piling up copies of the page. Used on Android, where the panel
+   cannot be a sidebar, and as the fallback where sidebarAction is missing. */
+async function openPanelTab() {
+  if (!PANEL_PAGE || !chrome.tabs || typeof chrome.tabs.create !== 'function') {
+    return { ok: false, error: 'Tabs are not available in this browser.' };
+  }
+  if (panelTabId !== null && typeof chrome.tabs.update === 'function') {
+    try {
+      await chrome.tabs.update(panelTabId, { active: true });
+      if (typeof chrome.tabs.get === 'function' && chrome.windows
+        && typeof chrome.windows.update === 'function') {
+        try {
+          const tab = await chrome.tabs.get(panelTabId);
+          if (tab && Number.isInteger(tab.windowId)) {
+            await chrome.windows.update(tab.windowId, { focused: true });
+          }
+        } catch (error) {
+          /* bringing the window forward is optional; the tab is active already */
+        }
+      }
+      return { ok: true };
+    } catch (error) {
+      /* the panel tab was closed: open a fresh one below */
+      panelTabId = null;
+    }
+  }
+  try {
+    const tab = await chrome.tabs.create({ url: PANEL_PAGE, active: true });
+    panelTabId = tab && Number.isInteger(tab.id) ? tab.id : null;
+    return { ok: true };
+  } catch (error) {
+    return { ok: false, error: String(error && error.message ? error.message : error) };
+  }
+}
+
+if (chrome.tabs && chrome.tabs.onRemoved) {
+  chrome.tabs.onRemoved.addListener((tabId) => {
+    if (tabId === panelTabId) panelTabId = null;
+  });
+}
+
+if (!HAS_SIDE_PANEL && chrome.action && chrome.action.onClicked) {
   chrome.action.onClicked.addListener(() => {
-    /* Firefox reports the click instead of opening the sidebar itself, so this
-       has to behave like Chrome's panel button: open when it is closed, close
-       when it is open. */
-    let settled = false;
-    const apply = (isOpen) => {
-      if (settled) return;
-      settled = true;
+    if (HAS_SIDEBAR_ACTION) {
+      /* Firefox reports the click instead of opening the sidebar itself, so
+         this has to toggle it like Chrome's panel button. sidebarAction.open()
+         and close() are only allowed during the user input handler itself:
+         calling isOpen() first and opening from its promise callback loses that
+         permission ("sidebarAction.open may only be called from a user input
+         handler"). Firefox's toggle() is synchronous, so call it right here. */
       try {
-        const call = isOpen ? chrome.sidebarAction.close() : chrome.sidebarAction.open();
+        const call = chrome.sidebarAction.toggle();
         if (call && typeof call.catch === 'function') call.catch(() => {});
       } catch (error) {
         /* nothing else can toggle it */
       }
-    };
-    try {
-      /* Promise in one namespace, callback in the other; both are answered. */
-      if (!chrome.sidebarAction.isOpen) {
-        apply(false);
-        return;
-      }
-      const known = chrome.sidebarAction.isOpen({}, apply);
-      if (known && typeof known.then === 'function') known.then(apply).catch(() => apply(false));
-    } catch (error) {
-      apply(false);
+      return;
     }
+    openPanelTab().catch(() => {});
   });
+}
+
+/* On Firefox for Android the action button is an item in the extensions menu.
+   Point it at a tiny launcher popup so a tap always produces a visible result,
+   even if the platform does not dispatch action.onClicked; the popup asks the
+   background page to focus or open the panel tab, then closes itself. Desktop
+   Firefox has sidebarAction, so its click keeps toggling the sidebar. */
+if (!HAS_SIDE_PANEL && !HAS_SIDEBAR_ACTION && MOBILE_LAUNCHER_PAGE
+  && chrome.action && typeof chrome.action.setPopup === 'function') {
+  try {
+    const result = chrome.action.setPopup({ popup: MOBILE_LAUNCHER_PAGE });
+    if (result && typeof result.catch === 'function') result.catch(() => {});
+  } catch (error) {
+    /* no popup support: the action.onClicked listener above still opens the tab */
+  }
 }
 
 /* ------------------------------------------------------------------ */
@@ -3952,12 +4017,13 @@ function mergeListing(record, listing) {
 async function applyWatchResult(watcher, payload, settings, priceCache) {
   watcher.lastChecked = Date.now();
   if (watcher.expiresAt && Date.now() > watcher.expiresAt) {
-    if (watcher.status !== 'expired') {
-      watcher.status = 'expired';
-      watcher.enabled = false;
-      if (settings.watcherNotifications) {
-        notify('Watcher expired', watcher.name + ' stopped watching (expired).', watcher.id);
-      }
+    const firstNotice = watcher.status !== 'expired';
+    /* A watcher stored by an earlier version can already say "expired" while
+       still enabled: it has to be switched off too, not only announced once. */
+    watcher.status = 'expired';
+    watcher.enabled = false;
+    if (firstNotice && settings.watcherNotifications) {
+      notify('Watcher expired', watcher.name + ' stopped watching (expired).', watcher.id);
     }
     return;
   }
@@ -4002,7 +4068,7 @@ async function applyWatchResult(watcher, payload, settings, priceCache) {
     if (settings.watcherNotifications && watcher.lastNotifiedPrice !== nextPrice) {
       watcher.lastNotifiedPrice = nextPrice;
       notify('Watched item price changed', watcher.name + ': ' + previousPrice + ' -> ' + nextPrice, watcher.id);
-      broadcastAlert('Watched item price changed', watcher.name + ': ' + previousPrice + ' -> ' + nextPrice, 0xd8a95c);
+      broadcastAlert('Watched item price changed', watcher.name + ': ' + previousPrice + ' -> ' + nextPrice, 0xd8a95c).catch(() => {});
       if (settings.watcherSound !== false) playWatchSound();
     }
   }
@@ -4046,6 +4112,10 @@ async function saveWatchResults(checked) {
     WATCH_RUNTIME_FIELDS.forEach((field) => {
       if (Object.prototype.hasOwnProperty.call(result, field)) next[field] = result[field];
     });
+    /* Expiry switches a watcher off. Everything else about "enabled" belongs
+       to the user, so a check never copies its snapshot state back: pausing or
+       resuming a watcher while a check is running must not be undone. */
+    if (result.status === 'expired') next.enabled = false;
     return next;
   });
   await chrome.storage.local.set({ [WATCHED_KEY]: merged });
@@ -4078,8 +4148,24 @@ async function checkWatchersOnce(force) {
     .slice(0, 20);
   if (!due.length) return { checked: 0 };
 
+  /* An expired watcher cannot produce a useful answer: switch it off before
+     any request is spent on it. */
+  const active = [];
+  for (const watcher of due) {
+    if (watcher.expiresAt && Date.now() > watcher.expiresAt) {
+      await applyWatchResult(watcher, null, settings, {});
+    } else {
+      active.push(watcher);
+    }
+  }
+  if (!active.length) {
+    await saveWatchResults(watched);
+    await ensureWatchAlarm(settings);
+    return { checked: due.length };
+  }
+
   const groups = { poe2: [], poe1: [] };
-  due.forEach((entry) => groups[gameOf(entry.game)].push(entry));
+  active.forEach((entry) => groups[gameOf(entry.game)].push(entry));
   let priceCache = {};
   try {
     priceCache = await getPricesCache();
@@ -4113,6 +4199,9 @@ async function checkWatchersOnce(force) {
   }
 
   await saveWatchResults(watched);
+  /* An expired watcher was just switched off: drop the alarm when nothing
+     enabled is left to check. */
+  await ensureWatchAlarm(settings);
   return { checked: due.length };
 }
 
@@ -4369,9 +4458,9 @@ function listingToPayload(entry) {
 
 /* "12 divine" / "1.5 exalted" as the trade site writes it. */
 function parsePriceAmount(value) {
-  const raw = cleanText(value, 60);
+  const raw = cleanText(value, 60).replace(/^~?\s*(price|b\/o|buyout)\s*:?\s*/i, '');
   if (!raw) return null;
-  const match = raw.match(/(\d[\d.,\s]*)\s*([A-Za-z][A-Za-z'\- ]*)$/);
+  const match = raw.match(/(\d[\d.,\s]*)\s*(?:x|×)?\s*([A-Za-z][A-Za-z'\- ]*)$/);
   if (!match) return null;
   const amount = Number(match[1].replace(/[,\s]/g, ''));
   if (!Number.isFinite(amount) || amount <= 0) return null;
@@ -4410,12 +4499,14 @@ function matchesSearchWatch(watch, payload, prices) {
     if (haystack.indexOf(nameFilter) === -1) return false;
   }
   const maxPrice = Number(watch.maxPrice) || 0;
-  if (maxPrice > 0 && prices) {
+  if (maxPrice > 0) {
+    /* With a maximum price set, only a listing whose price is known to be at
+       or below it matches. A missing/unreadable price, an unknown currency or
+       unavailable rates cannot prove that, so the listing is not announced. */
     const parsed = parsePriceAmount(payload.priceText);
-    if (parsed) {
-      const value = divineValue(parsed.amount, parsed.currency, prices);
-      if (value != null && value > maxPrice) return false;
-    }
+    if (!parsed) return false;
+    const value = divineValue(parsed.amount, parsed.currency, prices);
+    if (value == null || value > maxPrice) return false;
   }
   return true;
 }
@@ -4450,7 +4541,8 @@ function handleSearchWatchAdd(payload) {
     const watches = await getSearchWatches();
     const watch = sanitizeSearchWatch(payload);
     if (!watch) return { ok: false, error: 'This search cannot be watched.' };
-    const existing = watches.findIndex((entry) => entry.queryId === watch.queryId
+    const existing = watches.findIndex((entry) => gameOf(entry.game) === watch.game
+      && entry.queryId === watch.queryId
       && (entry.league || '').toLowerCase() === (watch.league || '').toLowerCase());
     if (existing !== -1) {
       watch.id = watches[existing].id;
@@ -4637,17 +4729,19 @@ function handleSearchWatchListing(payload) {
     const listingId = cleanId(payload && payload.id, 200);
     if (!queryId || !listingId) return { ok: true, matched: 0 };
 
+    const game = gameOf(payload && payload.game);
     const matching = watches.filter((entry) => entry.enabled
+      && gameOf(entry.game) === game
       && entry.queryId === queryId
       && (!entry.league || !league || (entry.league || '').toLowerCase() === league.toLowerCase()));
     if (!matching.length) return { ok: true, matched: 0 };
 
-    const game = gameOf((matching[0] && matching[0].game) || (payload && payload.game));
     const settings = await getSettings();
     let prices = null;
     if (matching.some((entry) => Number(entry.maxPrice) > 0)) {
       try {
-        const response = await handlePrices(game, league, false);
+        const priceLeague = league || (matching[0] && matching[0].league) || '';
+        const response = await handlePrices(game, priceLeague, false);
         if (response && response.ok) prices = response.prices;
       } catch (error) {
         /* no rates available */
@@ -5465,6 +5559,9 @@ chrome.runtime.onMessage.addListener((message, sender, sendResponse) => {
     case 'ptc:content:ensure':
       task = ensureContentScripts();
       break;
+    case 'ptc:panel:open':
+      task = openPanelTab();
+      break;
     case 'ptc:icons:resume':
       task = resumeIconQueue();
       break;
@@ -5532,7 +5629,7 @@ chrome.runtime.onMessage.addListener((message, sender, sendResponse) => {
         if (settings.watcherNotifications) {
           notify('Whitelisted seller found', itemName ? itemName + ' by ' + ign : ign + ' listed an item.', cleanId(message.ignKey, 100) || 'seller');
         }
-        broadcastAlert('Whitelisted seller found', (itemName ? itemName + ' by ' : 'Seller: ') + ign, 0xc98b8b);
+        broadcastAlert('Whitelisted seller found', (itemName ? itemName + ' by ' : 'Seller: ') + ign, 0xc98b8b).catch(() => {});
         return { ok: true };
       })();
       break;

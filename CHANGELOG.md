@@ -1,4 +1,21 @@
-# Poe Trade Watcher — Changelog
+# Poe Trade Watcher - Changelog
+
+## 2.9.80
+
+Watchers expire cleanly, searches stay per game, and Firefox for Android opens the panel in a tab.
+
+### Fixed
+- **Expired watchers are switched off on disk.** A check now persists `enabled: false` when a watcher passes `expiresAt` (including watchers an older version had already marked expired), spends no trade request on them, and clears the watcher alarm when nothing enabled is left. The worker harness now copies storage like Chrome does, so its expiry test can no longer pass on a shared object reference; a pause/resume during a check is covered too.
+- **Search watches are kept apart by game.** Adding the same query id and league in PoE 1 and PoE 2 no longer overwrites the other game's watch, and instant listings from a trade tab carry their game so a PoE 2 tab cannot trigger a PoE 1 watch.
+- **A maximum price fails closed.** When a search watch has a maximum price, a listing is announced only if its price is known to be at or below it: unreadable prices, unknown currencies and unavailable rates no longer notify. The `3 x Divine` spelling is parsed for this comparison.
+- **Alert broadcast failures are caught.** The price-change and seller-alert call sites no longer produce an unhandled promise rejection when an alert channel throws.
+
+### Added
+- **Firefox for Android (Firefox 142+).** The Firefox manifest declares `gecko_android.strict_min_version`; because Android has no sidebar API, the toolbar action and its launcher open the panel in a reusable tab (`mobile-launcher.html/.js`, `ptc:panel:open`). Firefox desktop keeps the sidebar and toggles it synchronously.
+
+### Notes
+- Chrome, Edge and Firefox packages rebuilt from the same source; the Firefox build is 2.9.80.
+- Tests: 227 importer/schema/CoE/PoB, 151 worker, 27 search rules. Firefox build: `web-ext lint` 0 errors, 0 warnings, 0 notices.
 
 ## 2.9.78
 

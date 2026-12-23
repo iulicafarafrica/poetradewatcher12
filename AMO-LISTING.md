@@ -1,4 +1,4 @@
-# AMO submission — Poe Trade Watcher 2.9.78
+# AMO submission - Poe Trade Watcher 2.9.80
 
 Everything needed for https://addons.mozilla.org/developers/ → **Submit a New Add-on**
 → **On this site**.
@@ -10,11 +10,12 @@ owner has.
 
 ## Upload
 
-- **File:** `poe-trade-watcher-2.9.78.zip` (from `PoeTradeFirefox/dist/`)
-- **Platforms:** Desktop only. The interface is built for a side panel or a
-  sidebar; Firefox for Android has neither.
-- **Source code:** yes. Attach `poe-trade-watcher-2.9.78-source.zip`; the same
-  tree is public at tag `2.9.78`. The only minified file is the upstream
+- **File:** `poe-trade-watcher-2.9.80.zip` (from `PoeTradeFirefox/dist/`)
+- **Platforms:** Desktop and Android (Firefox 142+). On desktop the interface is
+  the sidebar; on Android, which has no sidebar API, the toolbar launcher opens
+  the same panel in a tab.
+- **Source code:** yes. Attach `poe-trade-watcher-2.9.80-source.zip`; the same
+  tree is public at tag `2.9.80`. The only minified file is the upstream
   `pako.min.js` (links and checksum below), and `tools/build-firefox.js` is the
   build step that produces the Firefox files.
 
@@ -41,7 +42,7 @@ version in `docs/privacy.html` says the same thing in more detail.
 
 ```text
 Poe Trade Watcher - Privacy Policy
-Last updated: 18 November 2026
+Last updated: 23 December 2026
 
 Poe Trade Watcher is an unofficial fan-made browser extension for Chrome, Edge
 and Firefox. It has no accounts, no analytics, no ads and does not sell or share
@@ -99,12 +100,16 @@ Questions or data requests: https://github.com/iulicafarafrica/poetradewatcher12
 ```markdown
 Save, watch and organize Path of Exile 1 and 2 trade listings, import your build from Path of Building, and get alerted when a price drops, an item sells or a target price is reached.
 
-Poe Trade Watcher adds one-click actions and alerts directly on the official trade site and keeps your shortlist in the Firefox sidebar. No accounts, no analytics, no ads.
+Poe Trade Watcher adds one-click actions and alerts directly on the official trade site and keeps your shortlist in the Firefox sidebar on desktop (or a tab on Android). No accounts, no analytics, no ads.
 
 Up to date: ready for the current Path of Exile 1 league and for Path of Exile 2 1.0.0, including Conquerors of Wraeclast, the Duelist and Shadow classes and their ascendancies.
 
-★ NEW IN 2.9.78
+★ NEW IN 2.9.80
 
+• Firefox for Android (142+): the toolbar launcher opens the panel in a reusable tab
+• Expired watchers switch off on disk, spend no check on them, and the alarm stops when nothing enabled is left
+• Search watches are kept separate per game, so the same query id in PoE 1 and PoE 2 never overwrites the other
+• A watch with a maximum price ignores listings it cannot price (unreadable price, unknown currency or no rates); alert broadcast failures are caught
 • Every theme follows the Obsidian redesign: Midnight, Graphite, Ember, Forest, Daylight and Sand now use the same flat rows, Barlow Semi Condensed and compact radii, with their own colours
 • The add-on name in the manifest is now simply "Poe Trade Watcher" (the 1.0 launch suffix is gone)
 • New Obsidian theme: flat rows, hairline surfaces and one brass accent, with Barlow Semi Condensed. Item detail, builds, import, settings and dialogs use the same language
@@ -179,7 +184,7 @@ Five sections: Saved items, Import POB, PoB Builds, Watchers, Tools.
 ★ HOW TO USE
 Open pathofexile.com/trade2 (or the PoE 1 trade site) and run a search
 Press Save, Watch or Send to Discord on any result
-Click the toolbar button to open the sidebar and manage items, builds and watchers
+Click the toolbar button to open the panel (sidebar on desktop, tab on Android) and manage items, builds and watchers
 Add a target price and an alert channel to get notified
 Optional: paste a build in Import POB to bring in your gear
 
@@ -214,8 +219,10 @@ them; nothing from one game ever appears in the other.
 ## Chrome, Edge and Firefox
 
 The same code runs everywhere. Chrome and Edge show the interface in the side
-panel; Firefox uses the browser sidebar, and the toolbar button opens or closes
-it. Every setting is stored in your browser profile.
+panel; Firefox uses the browser sidebar on desktop, and the toolbar button opens
+or closes it. On Firefox for Android (142+), where there is no sidebar API, the
+toolbar launcher opens the same panel in a reusable tab. Every setting is stored
+in your browser profile.
 
 ## Privacy
 
@@ -236,14 +243,14 @@ AMO's field accepts 3,000 characters; this text is about 2,500, so it fits
 without truncation.
 
 ```
-The source is attached as poe-trade-watcher-2.9.78-source.zip and is also public
-at https://github.com/iulicafarafrica/poetradewatcher12 (tag 2.9.78). Every file
+The source is attached as poe-trade-watcher-2.9.80-source.zip and is also public
+at https://github.com/iulicafarafrica/poetradewatcher12 (tag 2.9.80). Every file
 in the add-on is plain, readable JavaScript, except the vendored pako.min.js
 below. Nothing else is bundled or templated.
 
 Exact build for this version:
   git clone https://github.com/iulicafarafrica/poetradewatcher12
-  git checkout 2.9.78
+  git checkout 2.9.80
   node tools/build-firefox.js
   cd ../PoeTradeFirefox
   npx web-ext build --source-dir . --artifacts-dir dist
@@ -270,14 +277,17 @@ Mobalytics build tab the user already has open. beta.craftofexile.com,
 mobalytics.gg, discord.com, discordapp.com and ntfy.sh are optional permissions
 requested at the moment of use, never at install. There is no "tabs" permission.
 
-The manifest declares data_collection_permissions.required = ["none"]. No server,
-analytics or telemetry. The add-on reads the public trade API on
-www.pathofexile.com and contacts Discord or ntfy only if the user configures them.
+The manifest declares data_collection_permissions.required = ["none"] and
+gecko_android.strict_min_version = "142.0". On Android there is no sidebar API,
+so the toolbar launcher opens the panel in a reusable tab. No server, analytics
+or telemetry. The add-on reads the public trade API on www.pathofexile.com and
+contacts Discord or ntfy only if the user configures them.
 
 To test without a Path of Exile account: open
 https://www.pathofexile.com/trade/search/Standard, run a search, and the extension
 adds a toolbar plus Save / Watch buttons to each listing. The toolbar button opens
-the sidebar. Build import, watchers and alert channels need no account.
+the sidebar on desktop (a tab on Android). Build import, watchers and alert
+channels need no account.
 
 Issues: https://github.com/iulicafarafrica/poetradewatcher12/issues
 ```

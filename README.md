@@ -6,12 +6,12 @@
 
 **Save any Path of Exile 1 or 2 trade listing, keep it with every modifier and price, import your Path of Building gear, and get told the moment a price moves.**
 
-![version](https://img.shields.io/badge/version-2.9.78-c9a227?style=flat-square)
+![version](https://img.shields.io/badge/version-2.9.80-c9a227?style=flat-square)
 ![licence](https://img.shields.io/badge/licence-MIT-3fb950?style=flat-square)
 ![manifest](https://img.shields.io/badge/manifest-v3-2f81f7?style=flat-square)
 ![chrome](https://img.shields.io/badge/Chrome-116%2B-4285f4?style=flat-square)
 ![games](https://img.shields.io/badge/games-PoE%201%20%2B%20PoE%202-e8873f?style=flat-square)
-![tests](https://img.shields.io/badge/tests-299%20passing-3fb950?style=flat-square)
+![tests](https://img.shields.io/badge/tests-405%20passing-3fb950?style=flat-square)
 ![no telemetry](https://img.shields.io/badge/telemetry-none-8b84c9?style=flat-square)
 
 <a href="#1-what-it-is"><img src="docs/screenshots/saved-items.jpg" width="100%" alt="Saved items: a Soul Stride in the side panel, and the same item open with Price check, Craft of Exile, Copy item, Seller profile and its full modifier list"></a>
@@ -562,6 +562,8 @@ flowchart LR
 | `viewer.html/.js/.css` | A standalone page that renders one saved item |
 | `offscreen.html/.js` | The two-tone alert sound |
 | `privacy.html/.css` | The shipped privacy policy |
+| `mobile-launcher.html/.js` | Firefox for Android toolbar launcher: focuses or opens the panel tab |
+| `tools/build-firefox.js` | Generates `../PoeTradeFirefox` from the shared source and writes its manifest (sidebar, event page, Android minimum 142) |
 | `tests/` | Three Node harnesses (see below) |
 
 Keys for the newer features carry a `ptc` prefix (`ptcSettings`,
@@ -600,8 +602,8 @@ No dependencies and no network. Each harness loads the real source into a small
 `chrome` stub and runs against it.
 
 ```bash
-node tests/run-tests.js     # 202 assertions
-node tests/watcher-sim.js   #  70 assertions
+node tests/run-tests.js     # 227 assertions
+node tests/watcher-sim.js   # 151 assertions
 node tests/search-sim.js    #  27 assertions
 ```
 

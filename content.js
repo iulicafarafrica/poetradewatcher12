@@ -648,6 +648,7 @@
     send({
       type: 'ptc:searchwatch:listing',
       payload: {
+        game: state.page.game,
         queryId: state.page.queryId,
         league: state.page.league,
         id,
