@@ -1,9 +1,35 @@
 # Poe Trade Watcher — release notes
 
 Everything between 2.9.9 and 2.9.50, grouped by area rather than by version.
-Current version: **2.9.80**.
+Current version: **2.9.81**.
 
 ---
+
+## 2.9.81
+
+- **Both official PoE 2 trade sites.** `pathofexile2.com/trade` joins
+  `www.pathofexile.com/trade2`: the same row actions, meta, blacklist, seller
+  alerts, filter, value sort and modifier labels work there. Manifest adds the
+  `https://pathofexile2.com/*` host permission and content-script match.
+- **The `pathofexile2.com` row layout is read correctly.** Seller account from
+  `.details .profile-link`, name/base from `.item-popup__header-line`, and the
+  row price from `[data-field="price"]` only, so the separate gold fee is not
+  mixed in. `Asking Price:` / `Exact Price:` / `Price with Note:` labels are
+  stripped before price parsing.
+- **Search links stay on the site you are on.** `parseTradeUrl` and the URL
+  builders accept and preserve `pathofexile2.com/trade/(search|exchange)/poe2/...`
+  for watchers, presets and generated item searches; without a matching open
+  tab the default remains `www.pathofexile.com`. PoE 1 never uses that host.
+- **Page fetches on `pathofexile2.com` are same-origin with that site's session.**
+  Row actions (and watcher checks while that tab is open) call
+  `pathofexile2.com/api/trade/fetch/...?realm=poe2`, and hash-link search
+  creation calls `POST /api/trade/search/poe2/<league>`, with cookies and
+  `X-Requested-With`; all other background work keeps using the public
+  `www.pathofexile.com/api/trade2` API without credentials. No DPoP bridge.
+- **Seller profiles and build capture follow the site.** Profile links use
+  `pathofexile2.com` for listings saved there and `www.pathofexile.com` otherwise;
+  Mobalytics capture accepts links from both hosts, and history, presets,
+  backups and the viewer keep `pathofexile2.com` URLs.
 
 ## 2.9.80
 
@@ -140,9 +166,10 @@ Current version: **2.9.80**.
 
 ## Tests
 
-- 227 assertions: profiles, importer, CoE payload, dates, Discord text, limits.
-- 151 assertions: the worker — watchers, expiry, search watches, max price,
-  targets, sounds, build export, Discord send, build delete, clear-with-imports.
+- 271 assertions: profiles, both trade sites' URL/API rules, importer, CoE payload, dates, Discord text, limits.
+- 162 assertions: the worker — watchers, expiry, search watches, max price,
+  targets, sounds, build export, Discord send, build delete, clear-with-imports,
+  `pathofexile2.com` templates, presets and history.
 - 27 assertions: search rules — rune exclusion, the required/optional split,
   leagues, the status value.
 

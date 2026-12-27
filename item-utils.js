@@ -198,7 +198,8 @@
     try {
       const parsed = new URL(value);
       const host = parsed.hostname.toLowerCase();
-      if (host === 'web.poecdn.com' || host.endsWith('.poecdn.com') || host === 'www.pathofexile.com') {
+      if (host === 'web.poecdn.com' || host.endsWith('.poecdn.com')
+        || host === 'www.pathofexile.com' || host === 'pathofexile2.com') {
         return parsed.href;
       }
     } catch (error) {
@@ -212,11 +213,24 @@
     if (!/^https:\/\//i.test(value)) return '';
     try {
       const parsed = new URL(value);
-      if (parsed.hostname.toLowerCase() === 'www.pathofexile.com') return parsed.href;
+      const host = parsed.hostname.toLowerCase();
+      /* Both official trade sites: www.pathofexile.com and pathofexile2.com. */
+      if (host === 'www.pathofexile.com' || host === 'pathofexile2.com') return parsed.href;
     } catch (error) {
       /* ignore */
     }
     return '';
+  }
+
+  /* Seller profiles live on the same official site the listing came from. */
+  function accountProfileUrl(account, sourceUrl) {
+    const name = text(account).trim();
+    if (!name) return '';
+    const host = globalThis.PTC_GAMES && globalThis.PTC_GAMES.siteOf
+      && globalThis.PTC_GAMES.siteOf(sourceUrl) === globalThis.PTC_GAMES.SITE.poe2
+      ? 'pathofexile2.com'
+      : 'www.pathofexile.com';
+    return 'https://' + host + '/account/view-profile/' + encodeURIComponent(name);
   }
 
   function getDisplayName(rec) {
@@ -767,7 +781,9 @@
   }
 
   function parsePriceText(value) {
-    const raw = text(value).replace(/^~?\s*(price|b\/o|buyout)\s*:?\s*/i, '');
+    /* pathofexile2.com labels the asking price "Asking Price:" (already
+       cleaned out of the row price before this is called). */
+    const raw = text(value).replace(/^~?\s*(?:asking\s+price|exact\s+price|price\s+with\s+note|price|b\/o|buyout)\s*:?\s*/i, '');
     const match = raw.match(/(\d[\d.,\s]*)\s*(?:x|×)?\s*([A-Za-z][A-Za-z'’\- ]*)$/);
     if (!match) return null;
     const amount = Number(match[1].replace(/[,\s]/g, ''));
@@ -1583,6 +1599,7 @@
     hasFractured,
     safeIconUrl,
     safePoeUrl,
+    accountProfileUrl,
     getDisplayName,
     buildItemText,
     buildCoePaste,

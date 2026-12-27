@@ -1,4 +1,4 @@
-# Building Poe Trade Watcher 2.9.80
+# Building Poe Trade Watcher 2.9.81
 
 Requirements: Node.js 18 or newer. `npx web-ext` downloads the packer on first use.
 
@@ -15,6 +15,13 @@ Requirements: Node.js 18 or newer. `npx web-ext` downloads the packer on first u
 2. Package it:
    cd ../PoeTradeFirefox
    npx web-ext build --source-dir . --artifacts-dir dist
+
+The generated Firefox manifest keeps the three host permissions
+(`https://www.pathofexile.com/*`, `https://pathofexile2.com/*`,
+`https://poe.ninja/*`) and both PoE 2 content-script matches from the Chrome
+source. Firefox 142+ lists both official trade sites as granted hosts at
+install; existing Firefox installs from before 2.9.81 receive the standard
+update prompt for the new `pathofexile2.com` host when the update is applied.
 
 ## Chrome / Edge package
 

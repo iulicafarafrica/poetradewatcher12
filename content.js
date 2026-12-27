@@ -184,17 +184,30 @@
   }
 
   function rowAccount(row) {
-    const node = row.querySelector('.account .profile-link, .account a') || row.querySelector('.account');
-    return cleanText(node && node.textContent);
+    const account = row.querySelector('.account .profile-link, .account a')
+      || row.querySelector('.account')
+      || row.querySelector('.details .profile-link, .profile-link');
+    return cleanText(account && account.textContent);
   }
 
   function rowItemNames(row) {
     const name = row.querySelector('.itemHeader .itemName');
     const type = row.querySelector('.itemHeader .itemType');
-    return {
-      name: cleanGameText(name && name.textContent),
-      type: cleanGameText(type && type.textContent),
-    };
+    if (name || type) {
+      return {
+        name: cleanGameText(name && name.textContent),
+        type: cleanGameText(type && type.textContent),
+      };
+    }
+    /* pathofexile2.com renders the item header as stacked popup header lines:
+       the first is the name, the second the base type. */
+    const lines = [];
+    row.querySelectorAll('.item-popup__header-line').forEach((node) => {
+      const value = cleanGameText(node.textContent);
+      if (value) lines.push(value);
+    });
+    if (lines.length) return { name: lines[0], type: lines[1] || lines[0] };
+    return { name: '', type: '' };
   }
 
   function exactPrice(row) {
@@ -211,8 +224,15 @@
     const price = row.querySelector('.price');
     if (!price) return '';
     const clone = price.cloneNode(true);
-    clone.querySelectorAll('.ptc-actions').forEach((node) => node.remove());
-    const value = cleanText(clone.textContent);
+    clone.querySelectorAll('.ptc-actions, .ptc-value').forEach((node) => node.remove());
+    /* pathofexile2.com puts the asking price and the gold fee in two separate
+       [data-field] spans inside .price. Keep only the asking price. */
+    const asking = clone.matches('[data-field="price"]')
+      ? clone
+      : clone.querySelector('[data-field="price"]');
+    if (!asking) clone.querySelectorAll('[data-field="fee"]').forEach((node) => node.remove());
+    let value = cleanText((asking || clone).textContent);
+    value = value.replace(/^~?\s*(?:asking\s+price|exact\s+price|price\s+with\s+note|price|b\/o|buyout)\s*:?\s*/i, '');
     row.dataset.ptcPrice = value;
     return value;
   }
@@ -640,11 +660,8 @@
      reports them; the background decides whether they match. */
   function reportNewListing(row, id) {
     if (!state.page || !state.page.queryId) return;
-    const header = row.querySelector('.itemHeader');
-    const nameNode = row.querySelector('.itemName') || (header ? header.querySelector('span') : null);
-    const typeNode = row.querySelector('.itemType');
-    const priceNode = row.querySelector('.price');
-    const price = priceNode ? cleanText(priceNode.textContent) : '';
+    const names = rowItemNames(row);
+    const price = rowPriceText(row);
     send({
       type: 'ptc:searchwatch:listing',
       payload: {
@@ -652,8 +669,8 @@
         queryId: state.page.queryId,
         league: state.page.league,
         id,
-        name: cleanText(nameNode ? nameNode.textContent : ''),
-        typeLine: cleanText(typeNode ? typeNode.textContent : ''),
+        name: names.name,
+        typeLine: names.type,
         priceText: price,
         account: rowAccount(row),
         live: !!state.page.live,
@@ -671,8 +688,7 @@
   function reportPriceSample(row, id) {
     if (!state.page || !state.page.league) return;
     if (PRICE_INDEX_SENT.has(id)) return;
-    const typeNode = row.querySelector('.itemType');
-    const base = cleanText(typeNode ? typeNode.textContent : '').replace(/^superior\s+/i, '').toLowerCase();
+    const base = cleanText(rowItemNames(row).type).replace(/^superior\s+/i, '').toLowerCase();
     if (!base) return;
     /* rowPriceText strips the buttons this extension adds to the price line;
        the raw text would end in "Save Watch" and the parser would drop it. */
@@ -823,7 +839,7 @@
       if (!old) {
         old = document.createElement('span');
         old.className = 'ptc-fresh';
-        const header = row.querySelector('.itemHeader') || row;
+        const header = row.querySelector('.itemHeader, .item-popup__header') || row;
         header.appendChild(old);
       }
       old.textContent = 'new';
@@ -960,7 +976,7 @@
     const parts = [];
     /* The trade sites show the item's name, its modifiers and its price in
        the popup that sits inside the row, so all of it is searchable. */
-    row.querySelectorAll('.itemHeader, .itemStats, .item-popup__header-line, .item-mod, .price, .account').forEach((node) => {
+    row.querySelectorAll('.itemHeader, .itemStats, .item-popup__header-line, .item-mod, .price, .account, .profile-link').forEach((node) => {
       parts.push(node.textContent);
     });
     return parts.join(' ');
@@ -1143,13 +1159,18 @@
     const nameMatch = /[#&]ptc-name=([^&]+)/.exec(hash);
     const uniqueName = nameMatch ? clean(decode(nameMatch[1])) : '';
     if (uniqueName && uniqueName.toLowerCase() !== baseType.toLowerCase()) query.name = uniqueName;
-    const endpoint = globalThis.PTC_GAMES.searchApiUrl(info.game, info.league);
-    /* A hash link can arrive from anywhere, so the search it creates goes out
-       anonymously: the public search endpoint needs no session cookie. */
+    const endpoint = globalThis.PTC_GAMES.siteSearchApiUrl(info.game, info.league, location.href);
+    if (!endpoint) {
+      fillSearchBox(baseType);
+      return;
+    }
+    /* On pathofexile2.com the search endpoint belongs to the site's signed-in
+       session (cookie), so the same-origin request carries it. On
+       www.pathofexile.com the public endpoint is called anonymously. */
     const create = (body) => fetch(endpoint, {
       method: 'POST',
-      credentials: 'omit',
-      headers: { 'Content-Type': 'application/json', Accept: 'application/json' },
+      credentials: onPoe2Site() ? 'same-origin' : 'omit',
+      headers: contentApiHeaders({ 'Content-Type': 'application/json' }),
       body: JSON.stringify({ query: body, sort: { price: 'asc' } }),
     });
     try {
@@ -1247,10 +1268,15 @@
 
   /* ------------------------------- fetching ------------------------------ */
 
-  function apiPrefix() {
-    /* The path segment ("trade" / "trade2") belongs to the game configuration,
-       not to a branch in here: one place decides it, ptc-games.js. */
-    return globalThis.PTC_GAMES.config(state.page && state.page.game).tradePath;
+  function onPoe2Site() {
+    return !!(globalThis.PTC_GAMES && globalThis.PTC_GAMES.siteOf
+      && globalThis.PTC_GAMES.siteOf(location.href) === globalThis.PTC_GAMES.SITE.poe2);
+  }
+
+  function contentApiHeaders(extra) {
+    const headers = { Accept: 'application/json' };
+    if (onPoe2Site()) headers['X-Requested-With'] = 'XMLHttpRequest';
+    return Object.assign(headers, extra || {});
   }
 
   /*
@@ -1277,16 +1303,16 @@
     if (tradeBlockRemaining()) {
       throw new Error('the trade site is rate limiting this IP, try again in a few minutes');
     }
-    const url = new URL('/api/' + apiPrefix() + '/fetch/' + encodeURIComponent(itemId), location.origin);
     const q = queryId || (state.page && state.page.queryId);
-    if (q) url.searchParams.set('query', q);
+    const url = globalThis.PTC_GAMES.siteFetchApiUrl(state.page && state.page.game, itemId, q, location.href);
+    if (!url) throw new Error('the trade site address is not supported');
     let response;
     const controller = new AbortController();
     const timer = setTimeout(() => controller.abort(), 15000);
     try {
-      response = await fetch(url.toString(), {
+      response = await fetch(url, {
         credentials: 'same-origin',
-        headers: { Accept: 'application/json' },
+        headers: contentApiHeaders(),
         signal: controller.signal,
       });
     } catch (error) {
@@ -1644,14 +1670,18 @@
     const results = [];
     for (const item of items) {
       if (!item || typeof item.itemId !== 'string' || !item.itemId) continue;
-      const url = new URL('/api/' + globalThis.PTC_GAMES.config(item.game).tradePath + '/fetch/' + encodeURIComponent(item.itemId), location.origin);
-      if (typeof item.queryId === 'string' && item.queryId) url.searchParams.set('query', item.queryId);
+      const game = item.game || (state.page && state.page.game) || 'poe2';
+      const url = globalThis.PTC_GAMES.siteFetchApiUrl(game, item.itemId, item.queryId, location.href);
+      if (!url) {
+        results.push({ id: item.itemId, error: 'unsupported' });
+        continue;
+      }
       try {
         const controller = new AbortController();
         const timer = setTimeout(() => controller.abort(), 15000);
-        const response = await fetch(url.toString(), {
+        const response = await fetch(url, {
           credentials: 'same-origin',
-          headers: { Accept: 'application/json' },
+          headers: contentApiHeaders(),
           signal: controller.signal,
         }).finally(() => clearTimeout(timer));
         if (!response.ok) {
@@ -1843,7 +1873,7 @@
     fresh.className = 'ptc-expired-btn';
     fresh.textContent = 'Open a fresh search';
     fresh.addEventListener('click', () => {
-      const url = buildLeagueSearchUrl(state.page.game, state.page.league);
+      const url = buildLeagueSearchUrl(state.page.game, state.page.league, location.href);
       if (url) location.href = url;
     });
     const dismiss = document.createElement('button');

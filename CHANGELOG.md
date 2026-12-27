@@ -1,5 +1,22 @@
 # Poe Trade Watcher - Changelog
 
+## 2.9.81
+
+The second official PoE 2 trade site, `pathofexile2.com/trade`, is supported alongside `www.pathofexile.com/trade2`.
+
+### Added
+- **`pathofexile2.com/trade` support.** The content script also runs on `https://pathofexile2.com/trade/*` and adds the same Save / Watch / Discord row actions, item meta, blacklist, seller alerts, local filter, value sort and modifier labels. `manifest.json` adds the host permission `https://pathofexile2.com/*`, so existing installs may see one permission prompt on update.
+- **Rows read both layouts.** The seller account falls back to `.details .profile-link`, item name/base to `.item-popup__header-line`, and the row price reads only `[data-field="price"]` so the separate gold fee is never mixed into the price. `parsePriceText` and the background search-watch max-price parser strip the `Asking Price:` / `Exact Price:` / `Price with Note:` labels.
+- **Search URLs keep the site you are on.** `parseTradeUrl` accepts `https://pathofexile2.com/trade/(search|exchange)/poe2/<league>/<id>` (PoE 2 only, `poe2` realm required) and the URL builders keep the host and shape of the active `pathofexile2.com` tab for watcher, preset and generated item-search links. With no matching open tab the default stays `www.pathofexile.com`.
+- **Same-origin API on `pathofexile2.com` where a signed-in page is needed.** On that host the content script calls `https://pathofexile2.com/api/trade/fetch/...?realm=poe2` for row fetches (and watcher checks while that tab is open) and `POST /api/trade/search/poe2/<league>` for hash-link search creation, with the page's own cookies and `X-Requested-With` (PoE 2 only). Background checks with no trade tab open, watched searches, imports and generated search links keep using the public `www.pathofexile.com/api/trade2` API without credentials, so no DPoP token bridge is needed.
+- **Seller links and imports follow the site.** Seller profile links point at `pathofexile2.com` for listings saved there and at `www.pathofexile.com` otherwise; Mobalytics build-page capture accepts trade links from both hosts. Search history, presets, backups and the side panel's detail/viewer links keep `pathofexile2.com` addresses.
+- **Tests.** 271 + 162 + 27 = 460 assertions (up from 405): `pathofexile2.com` URL parsing/building, tab patterns, per-host and per-game API routing, profile links, price wording, build-capture allowlist, presets/history and active-tab template simulation.
+
+### Notes
+- Path of Exile 1 stays on `www.pathofexile.com/trade` only; `pathofexile2.com` URLs and API helpers never accept a PoE 1 game or league.
+- Path Of Exile 2 listings from both official sites share the same public trade API for background work; only the signed-in page-side fetch/search uses `pathofexile2.com`'s own `/api/trade` root.
+- Chrome, Edge and Firefox packages rebuilt from the same source; the Firefox build is 2.9.81 and its generated manifest carries the same new host permission and content-script match.
+
 ## 2.9.80
 
 Watchers expire cleanly, searches stay per game, and Firefox for Android opens the panel in a tab.

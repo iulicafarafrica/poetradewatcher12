@@ -4,6 +4,7 @@ const {
   createEl: el,
   safeIconUrl: safeIcon,
   safePoeUrl: safePoeLink,
+  accountProfileUrl: sellerProfileUrl,
   getDisplayName: displayName,
   getRarity: rarityInfo,
   hasCrafted,
@@ -519,7 +520,7 @@ function render(rec, collections) {
 
   const searchUrl = safePoeLink(rec.searchUrl || rec.sourceUrl);
   const sellerUrl = rec.account
-    ? 'https://www.pathofexile.com/account/view-profile/' + encodeURIComponent(rec.account)
+    ? sellerProfileUrl(rec.account, rec.searchUrl || rec.sourceUrl)
     : '';
 
   copyItemBtn.disabled = false;

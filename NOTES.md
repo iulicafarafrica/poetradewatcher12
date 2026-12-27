@@ -24,6 +24,15 @@ extension.
   has open and explicitly asks the extension to read. The optional host
   permission is requested at that click.
 - **`sidePanel`** — the whole interface is a side panel.
+- **Host permissions** — `https://www.pathofexile.com/*` hosts the original
+  Path of Exile 1 and 2 trade sites and the public trade API the worker reads
+  (listings, searches, watched searches, imports). `https://pathofexile2.com/*`
+  is the second official Path of Exile 2 trade site; the content script runs
+  there to add the row actions and may fetch a row from that page's own
+  same-origin `/api/trade` endpoints using the site session the browser already
+  has; PoE 1 URLs/API calls never use that host. `https://poe.ninja/*` supplies
+  public currency exchange rates. No other site is read; Discord, ntfy, Craft
+  of Exile and Mobalytics stay optional permissions requested on use.
 
 ## Open item
 

@@ -1393,10 +1393,12 @@ function handleTargetImport(payload) {
   }
 
   /*
-   * Creates a real search on the trade site and returns its canonical URL:
-   *   https://www.pathofexile.com/trade[2]/search/[poe2/]<league>/<queryId>
+   * Creates a real search on the trade site and returns its canonical URL.
    * The league lives in the path, so opening it shows the actual results for
    * that item instead of an empty search page that relies on a URL hash.
+   * Public search creation stays on www.pathofexile.com/api/trade2; the URL
+   * returned to the user keeps the host of the open trade tab (www or
+   * pathofexile2.com) through buildTradeUrl's template.
    *
    * The PoE2 schema does accept the base type in "query.type" (verified against
    * the live API: "Ancestral Tiara" returns that base only, an unknown base is
@@ -1959,18 +1961,19 @@ function handleTargetImport(payload) {
     const text = (value) => String(value == null ? '' : value).replace(/\s+/g, ' ').trim();
     const out = [];
     const seen = new Set();
-    const anchors = document.querySelectorAll('a[href*="pathofexile.com/trade"]');
+    const linksSelector = 'a[href*="pathofexile.com/trade"], a[href*="pathofexile2.com/trade"]';
+    const anchors = document.querySelectorAll(linksSelector);
     for (let i = 0; i < anchors.length && out.length < 80; i += 1) {
       const anchor = anchors[i];
       const url = anchor.href || '';
-      if (!/^https:\/\/www\.pathofexile\.com\/trade/.test(url) || seen.has(url)) continue;
+      if (!/^https:\/\/(?:www\.pathofexile\.com|pathofexile2\.com)\/trade/.test(url) || seen.has(url)) continue;
       let icon = '';
       let label = '';
       let alt = '';
       // Climb until the ancestor holds more than one trade link: that is the item card.
       let card = anchor.parentElement;
       for (let depth = 0; card && depth < 6; depth += 1) {
-        if (card.querySelectorAll('a[href*="pathofexile.com/trade"]').length > 1) break;
+        if (card.querySelectorAll(linksSelector).length > 1) break;
         const img = card.querySelector('img');
         if (img) {
           const src = img.currentSrc || img.src || '';
@@ -1990,7 +1993,7 @@ function handleTargetImport(payload) {
 
   function safeTradeUrl(value) {
     const url = cleanString(value, 2000);
-    if (!/^https:\/\/www\.pathofexile\.com\/trade/i.test(url)) return '';
+    if (!parseTradeUrl(url)) return '';
     return url;
   }
 
@@ -2478,7 +2481,7 @@ async function coeAccessGranted() {
       const id = await encodeTradeQueryId(query);
       if (!id) return { ok: false, error: 'Could not build the search link.' };
       const league = cleanText(rec.league, 80) || await resolveLeague(game, '') || 'Standard';
-      const url = globalThis.PTC_GAMES.buildTradeUrl(game, league, id, false);
+      const url = globalThis.PTC_GAMES.buildTradeUrl(game, league, id, false, await tradeUrlTemplate());
       if (!url) return { ok: false, error: 'Could not build the search link.' };
       return { ok: true, url: url, mods: 0, mode: 'unique' };
     }
@@ -2561,7 +2564,7 @@ async function coeAccessGranted() {
     const id = await encodeTradeQueryId(query);
     if (!id) return { ok: false, error: 'Could not build the search link.' };
     const league = cleanText(rec.league, 80) || await resolveLeague(game, '') || 'Standard';
-    const url = globalThis.PTC_GAMES.buildTradeUrl(game, league, id, false);
+    const url = globalThis.PTC_GAMES.buildTradeUrl(game, league, id, false, await tradeUrlTemplate());
     if (!url) return { ok: false, error: 'Could not build the search link.' };
     return { ok: true, url: url, mods: filters.length, mode: groups.length ? groups[0].type : 'base' };
   }
@@ -3845,7 +3848,7 @@ function toPrimary(amount, currency, priceCache, game, league) {
 }
 
 async function findTradeTab(game) {
-  const patterns = [globalThis.PTC_GAMES.config(game).tabPattern];
+  const patterns = globalThis.PTC_GAMES.tabPatterns(game);
   try {
     const tabs = await chrome.tabs.query({ url: patterns });
     if (!tabs.length) return null;
@@ -4458,7 +4461,7 @@ function listingToPayload(entry) {
 
 /* "12 divine" / "1.5 exalted" as the trade site writes it. */
 function parsePriceAmount(value) {
-  const raw = cleanText(value, 60).replace(/^~?\s*(price|b\/o|buyout)\s*:?\s*/i, '');
+  const raw = cleanText(value, 60).replace(/^~?\s*(?:asking\s+price|exact\s+price|price\s+with\s+note|price|b\/o|buyout)\s*:?\s*/i, '');
   if (!raw) return null;
   const match = raw.match(/(\d[\d.,\s]*)\s*(?:x|×)?\s*([A-Za-z][A-Za-z'\- ]*)$/);
   if (!match) return null;
@@ -5315,8 +5318,8 @@ const CONTENT_PING_TIMEOUT = 800;
 
 function tradeTabPatterns() {
   return ['poe1', 'poe2']
-    .map((game) => globalThis.PTC_GAMES && globalThis.PTC_GAMES.config(game).tabPattern)
-    .filter(Boolean);
+    .map((game) => globalThis.PTC_GAMES && globalThis.PTC_GAMES.tabPatterns(game))
+    .reduce((all, list) => all.concat(Array.isArray(list) ? list : []), []);
 }
 
 async function ensureContentScripts() {

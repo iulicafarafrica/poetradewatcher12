@@ -32,7 +32,7 @@ a:hover { border-bottom-color: #d8b56a; }
 <body>
 <main>
 <h1>Privacy policy</h1>
-<p class="updated">Poe Trade Watcher 2.9.80 &middot; last updated 23 December 2026</p>
+<p class="updated">Poe Trade Watcher 2.9.81 &middot; last updated 27 December 2026</p>
 
 <p>Poe Trade Watcher is an unofficial fan-made browser extension for Chrome, Edge and Firefox. It has no accounts, no analytics, no ads and does not sell or share data with anyone.</p>
 
@@ -49,7 +49,8 @@ a:hover { border-bottom-color: #d8b56a; }
 
 <h2>Network requests</h2>
 <ul>
-<li><strong>www.pathofexile.com</strong> &ndash; reads public trade listings of the page you are viewing (item data, seller character name, whisper text, price, stash position). The same public trade API is used to fetch the details of a single listing when you save it, watch it, copy its whisper or refresh its price, so the stored data matches the page. Watcher refreshes reuse your existing Path of Exile session so the public API can answer them; the extension never sends your session data anywhere else. A single search is created through the same API when you ask for an item's trade link. If you watch a search, the extension re-runs that exact search on the same public API on its own schedule and reads the listings it returns, so a watched search keeps working while the trade tab is closed; nothing about you is sent, and results are never kept beyond the listing ids it has already seen.</li>
+<li><strong>www.pathofexile.com</strong> &ndash; the original Path of Exile trade site, which hosts both games, and the public trade API. It reads the public trade listings of the page you are viewing (item data, seller character name, whisper text, price, stash position). The same public trade API is used when you save, watch, copy a whisper or refresh a listing, so the stored data matches the page; those background calls send no credentials. A single search is created through the same public API when you ask for an item's trade link. If you watch a search, the extension re-runs that exact search on the same public API on its own schedule and reads the listings it returns, so a watched search keeps working while the trade tab is closed; nothing about you is sent, and results are never kept beyond the listing ids it has already seen.</li>
+<li><strong>pathofexile2.com</strong> &ndash; the second official Path of Exile 2 trade site. The extension runs on its <code>/trade/</code> pages to read the same public listings. When you use Save, Watch, Send to Discord, copy a whisper or fetch a listing on that page, the request reads the listing through this site's own same-origin <code>/api/trade/fetch</code> endpoint with the session cookie your browser already has for <code>pathofexile2.com</code>; when the extension follows a league/base link that asks it to create a search on that host, it uses this site's same-origin <code>/api/trade/search</code> endpoint. That cookie is not sent anywhere else. When no trade tab is open, and for watched searches and build imports, background work calls the public <code>www.pathofexile.com/api/trade2</code> endpoints without credentials.</li>
 <li><strong>web.poecdn.com</strong> &ndash; Path of Exile's image server. Item pictures are loaded from there by the browser itself when a saved or watched item shows its icon; no other data is sent with that request.</li>
 <li><strong>cdn.poe2db.tw</strong> and <strong>cdn.poedb.tw</strong> &ndash; show the ascendancy class icon next to a build and in the build picker. Only that image file is requested.</li>
 <li><strong>poe.ninja</strong> &ndash; fetches public currency exchange rates used to convert prices.</li>

@@ -10,6 +10,7 @@ const {
   hasFractured,
   safeIconUrl: safeIcon,
   safePoeUrl: safePoeLink,
+  accountProfileUrl: sellerProfileUrl,
   getDisplayName: displayName,
   buildItemText: itemToText,
   buildCoePaste: coePaste,
@@ -1774,7 +1775,7 @@ function buildDetail(rec) {
   frag.appendChild(hero);
 
   const sellerUrl = rec.account
-    ? 'https://www.pathofexile.com/account/view-profile/' + encodeURIComponent(rec.account)
+    ? sellerProfileUrl(rec.account, rec.searchUrl || rec.sourceUrl)
     : '';
   const searchUrl = safePoeLink(rec.searchUrl || rec.sourceUrl);
   const watched = !!watcherFor(rec);
@@ -2002,12 +2003,29 @@ function currentLeagueFor(game) {
   return '';
 }
 
+/*
+ * The URL of the open trade tab, when it is in the same game (and, if asked,
+ * the same league). buildTradeUrl/buildLeagueSearchUrl keep the host and shape
+ * of that page, so a user working on pathofexile2.com stays on that site.
+ */
+function activeTradeTemplate(game, league) {
+  const active = state.activeTrade;
+  if (!active || !active.url) return '';
+  const info = parseTradeUrl(active.url);
+  if (!info) return '';
+  const resolved = globalThis.PTC_GAMES.normalizeGame(game);
+  if (info.game !== resolved) return '';
+  if (league && String(info.league || '').toLowerCase() !== String(league).toLowerCase()) return '';
+  return active.url;
+}
+
 function baseTypeSearchUrl(game, league, baseType, name) {
   // The preview copy is shared with content.js, which understands this hash and
   // turns it into a real query; the quality prefix must not reach the API.
   const base = String(baseType || '').replace(/^(superior|synthesised|fractured|replica)\s+/i, '').trim() || String(baseType || '');
   const resolved = globalThis.PTC_GAMES.normalizeGame(game);
-  let url = globalThis.PTC_GAMES.buildLeagueSearchUrl(resolved, league || 'Standard')
+  const targetLeague = league || 'Standard';
+  let url = globalThis.PTC_GAMES.buildLeagueSearchUrl(resolved, targetLeague, activeTradeTemplate(resolved, targetLeague))
     + '#ptc-search=' + encodeURIComponent(base);
   if (name && String(name).toLowerCase() !== base.toLowerCase()) {
     url += '&ptc-name=' + encodeURIComponent(name);
@@ -2459,7 +2477,8 @@ function watcherSearchUrl(entry) {
   const stored = entry.searchUrl ? parseTradeUrl(entry.searchUrl) : null;
   const league = (stored && stored.league) || entry.league;
   const queryId = (stored && stored.queryId) || entry.queryId;
-  return buildTradeUrl(game, league, queryId, !!entry.live);
+  const template = (stored && stored.url) || activeTradeTemplate(game, league);
+  return buildTradeUrl(game, league, queryId, !!entry.live, template);
 }
 
 /* Both interval selects (the panel header and the settings form) are built from
@@ -2754,7 +2773,7 @@ async function reorderWatchers(dragId, targetId) {
 
 
 async function openPreset(preset) {
-  const url = preset.url || buildTradeUrl(preset.game, preset.league, preset.queryId, false);
+  const url = preset.url || buildTradeUrl(preset.game, preset.league, preset.queryId, false, activeTradeTemplate(preset.game, preset.league));
   if (!url) {
     toast('This filter has no search link.', true);
     return;
@@ -3152,7 +3171,7 @@ async function restoreBackupFile(file) {
 /* -------------------------------- helpers ------------------------------- */
 
 function tradeTabPatterns(game) {
-  return [globalThis.PTC_GAMES.config(game).tabPattern];
+  return globalThis.PTC_GAMES.tabPatterns(game);
 }
 
 function openInNewTab(url, background) {

@@ -2,7 +2,7 @@
   "manifest_version": 3,
   "name": "Poe Trade Watcher",
   "description": "Save Path of Exile 1 and 2 trade items, track prices, build collections, and get Discord or ntfy alerts.",
-  "version": "2.9.80",
+  "version": "2.9.81",
   "author": "Poe Trade Watcher",
   "minimum_chrome_version": "116",
   "permissions": [
@@ -16,6 +16,7 @@
   ],
   "host_permissions": [
     "https://www.pathofexile.com/*",
+    "https://pathofexile2.com/*",
     "https://poe.ninja/*"
   ],
   "optional_host_permissions": [
@@ -51,7 +52,8 @@
     {
       "matches": [
         "https://www.pathofexile.com/trade2/*",
-        "https://www.pathofexile.com/trade/*"
+        "https://www.pathofexile.com/trade/*",
+        "https://pathofexile2.com/trade/*"
       ],
       "js": [
         "ptc-games.js",

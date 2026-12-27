@@ -94,8 +94,61 @@ async function testGames() {
   eq(GAMES.buildTradeUrl('poe2', 'Forbidden Rites', 'xyz', false), 'https://www.pathofexile.com/trade2/search/poe2/Forbidden%20Rites/xyz', 'a PoE 2 search URL');
   eq(GAMES.buildLeagueSearchUrl('poe1', 'Covens of Umbra'), 'https://www.pathofexile.com/trade/search/Covens%20of%20Umbra', 'a PoE 1 league page');
   eq(GAMES.parseTradeUrl('https://www.pathofexile.com/trade2/search/poe2/Forbidden%20Rites/xyz').game, 'poe2', 'the PoE 2 URL is recognised');
-  eq(GAMES.parseTradeUrl('https://www.pathofexile.com/trade/search/xbox/Standard/abc').realm, 'xbox', 'the console realm is read');
+  const poe1Url = GAMES.parseTradeUrl('https://www.pathofexile.com/trade/search/xbox/Standard/abc');
+  eq(poe1Url.realm, 'xbox', 'the console realm is read');
+  eq(poe1Url.site, GAMES.SITE.official, 'the original site is marked as such');
   eq(GAMES.parseTradeUrl('https://example.com/trade/search/Standard/abc'), null, 'a foreign host is not a trade URL');
+
+  /* --- the separate official PoE 2 site (pathofexile2.com) --- */
+  const poe2SiteUrl = 'https://pathofexile2.com/trade/search/poe2/Conquerors%20of%20Wraeclast/abc123';
+  const poe2Site = GAMES.parseTradeUrl(poe2SiteUrl);
+  eq(poe2Site.game, 'poe2', 'a pathofexile2.com search is recognised as PoE 2');
+  eq(poe2Site.site, GAMES.SITE.poe2, 'and marked as the pathofexile2.com site');
+  eq(poe2Site.origin, 'https://pathofexile2.com', 'its origin is kept');
+  eq(poe2Site.league, 'Conquerors of Wraeclast', 'its league is read');
+  eq(poe2Site.queryId, 'abc123', 'its query id is read');
+  eq(poe2Site.realm, 'poe2', 'its realm is poe2');
+  eq(GAMES.parseTradeUrl(poe2SiteUrl + '/live').live, true, 'a live pathofexile2.com search is read');
+  eq(GAMES.parseTradeUrl('https://pathofexile2.com/trade/exchange/poe2/Standard').league, 'Standard',
+    'a pathofexile2.com exchange page is recognised');
+  eq(GAMES.parseTradeUrl('https://pathofexile2.com/trade2/search/poe2/Standard/abc'), null,
+    'pathofexile2.com is PoE 2 only and has no trade2 tree');
+  eq(GAMES.parseTradeUrl('https://pathofexile2.com/trade/search/ruthless/Standard/abc'), null,
+    'pathofexile2.com has no PoE 1 realm path');
+  eq(GAMES.parseTradeUrl('https://pathofexile2.com/trade/search/Standard/abc'), null,
+    'a pathofexile2.com search URL needs its poe2 realm segment');
+  eq(GAMES.siteOf(poe2SiteUrl), GAMES.SITE.poe2, 'siteOf reads the pathofexile2.com host');
+  eq(GAMES.siteOf('https://www.pathofexile.com/trade/search/Standard/abc'), GAMES.SITE.official,
+    'siteOf reads the original host');
+  eq(GAMES.siteOf('https://pathofexile2.com.evil.example/trade/search/poe2/Standard/abc'), '',
+    'a lookalike host is not a trade site');
+  eq(GAMES.buildTradeUrl('poe2', 'Conquerors of Wraeclast', 'newid', false, poe2SiteUrl),
+    'https://pathofexile2.com/trade/search/poe2/Conquerors%20of%20Wraeclast/newid',
+    'the open pathofexile2.com tab keeps its host when a search URL is built');
+  eq(GAMES.buildTradeUrl('poe2', 'Conquerors of Wraeclast', 'newid', false),
+    'https://www.pathofexile.com/trade2/search/poe2/Conquerors%20of%20Wraeclast/newid',
+    'without a template the default PoE 2 URL stays on the original site');
+  eq(GAMES.buildLeagueSearchUrl('poe2', 'Conquerors of Wraeclast', poe2SiteUrl),
+    'https://pathofexile2.com/trade/search/poe2/Conquerors%20of%20Wraeclast',
+    'a league page opened from pathofexile2.com stays there');
+  eq(GAMES.tabPatterns('poe2').join('|'),
+    'https://www.pathofexile.com/trade2/*|https://pathofexile2.com/trade/*',
+    'PoE 2 tab lookups cover both official sites');
+  eq(GAMES.tabPatterns('poe1').join('|'), 'https://www.pathofexile.com/trade/*',
+    'PoE 1 tab lookups stay on the original site only');
+  eq(GAMES.siteFetchApiUrl('poe2', 'item1', 'q1', poe2SiteUrl),
+    'https://pathofexile2.com/api/trade/fetch/item1?query=q1&realm=poe2',
+    'content fetches on pathofexile2.com use its own API and realm');
+  eq(GAMES.siteSearchApiUrl('poe2', 'Conquerors of Wraeclast', poe2SiteUrl),
+    'https://pathofexile2.com/api/trade/search/poe2/Conquerors%20of%20Wraeclast',
+    'content searches on pathofexile2.com use its own API');
+  eq(GAMES.siteFetchApiUrl('poe2', 'item1', 'q1', 'https://www.pathofexile.com/trade2/search/poe2/Standard/q1'),
+    'https://www.pathofexile.com/api/trade2/fetch/item1?query=q1',
+    'content fetches on www.pathofexile.com keep the public root');
+  eq(GAMES.siteFetchApiUrl('poe1', 'item1', 'q1', poe2SiteUrl), '',
+    'a PoE 1 request is never routed to the PoE 2-only site');
+  eq(GAMES.siteSearchApiUrl('poe1', 'Standard', poe2SiteUrl), '',
+    'a PoE 1 search is never routed to the PoE 2-only site');
 }
 
 /* A search query id is the gzip of the query JSON, in base64url - the same
@@ -158,6 +211,45 @@ async function testSavedSearch() {
   eq(PTC.savedSearchUsable('https://www.pathofexile.com/trade/search/Standard'), false, 'a plain league page (no id) is not usable');
   eq(PTC.savedSearchUsable(poe1('!!!not-base64!!!')), false, 'a garbage id is not usable');
   eq(PTC.savedSearchUsable(''), false, 'an empty url is not usable');
+  const poe2site = (id) => 'https://pathofexile2.com/trade/search/poe2/Standard/' + id;
+  eq(PTC.savedSearchUsable(poe2site(statsId)), true, 'a saved search on pathofexile2.com is usable');
+  eq(PTC.savedSearchUsable(poe2site(defaultId)), false, 'the default search on pathofexile2.com is not usable');
+  eq(PTC.savedSearchUsable('https://pathofexile2.com/trade/search/poe2/Standard'), false,
+    'a pathofexile2.com league page (no id) is not usable');
+}
+
+/* Item helpers that have to know both official trade sites and the price
+   wording of the pathofexile2.com rows. */
+async function testTradeSites() {
+  const PTC = globalThis.PTC;
+  const siteSearch = 'https://pathofexile2.com/trade/search/poe2/Conquerors%20of%20Wraeclast/abc123';
+  const officialSearch = 'https://www.pathofexile.com/trade2/search/poe2/Standard/abc123';
+  eq(PTC.safePoeUrl(siteSearch), siteSearch, 'a pathofexile2.com search link is kept');
+  eq(PTC.safePoeUrl(officialSearch), officialSearch, 'a www.pathofexile.com search link is kept');
+  eq(PTC.safePoeUrl('https://pathofexile2.com.evil.example/trade/search/poe2/Standard/abc'), '',
+    'a lookalike host is rejected');
+  eq(PTC.safePoeUrl('http://pathofexile2.com/trade/search/poe2/Standard/abc'), '', 'http is rejected');
+  eq(PTC.safePoeUrl('javascript:alert(1)'), '', 'javascript URLs are rejected');
+  eq(PTC.accountProfileUrl('Numaru5#4590', siteSearch),
+    'https://pathofexile2.com/account/view-profile/Numaru5%234590',
+    'seller profile links follow the site the item was saved from');
+  eq(PTC.accountProfileUrl('Numaru5#4590', officialSearch),
+    'https://www.pathofexile.com/account/view-profile/Numaru5%234590',
+    'seller profile links stay on www.pathofexile.com for the original site');
+  eq(PTC.accountProfileUrl('Numaru5#4590', ''), 'https://www.pathofexile.com/account/view-profile/Numaru5%234590',
+    'without a source URL the original profile site is the default');
+  const asking = PTC.parsePriceText('Asking Price: 5×Greater Chaos Orb');
+  eq(asking && asking.amount, 5, 'a pathofexile2.com asking price amount is parsed');
+  eq(asking && asking.currencyName, 'Greater Chaos Orb', 'and its currency is parsed');
+  const exact = PTC.parsePriceText('Exact Price: 1.5×Divine Orb');
+  eq(exact && exact.amount, 1.5, 'an exact price with a decimal is parsed');
+  eq(exact && exact.currencyName, 'Divine Orb', 'and its currency is parsed');
+  const note = PTC.parsePriceText('Price with Note: 2×Exalted Orb');
+  eq(note && note.amount, 2, 'a price with note is parsed');
+  eq(note && note.currencyName, 'Exalted Orb', 'and its currency is parsed');
+  const legacy = PTC.parsePriceText('~b/o 1 divine');
+  eq(legacy && legacy.amount, 1, 'the original ~b/o wording still parses');
+  eq(legacy && legacy.currencyName, 'divine', 'and its currency still parses');
 }
 
 async function testSettings() {
@@ -665,6 +757,7 @@ async function main() {
   await testPobLimits();
   await testListingDate();
   await testSavedSearch();
+  await testTradeSites();
   await testSettings();
   await testAscendancies();
   await testImporter();

@@ -345,6 +345,8 @@ function createBrowser() {
   eq(await swMatches('2 divine'), 0, 'a listing above the maximum price is ignored');
   eq(await swMatches('2 x Divine'), 0, 'the "x" price spelling is parsed for the maximum check too');
   eq(await swMatches('1 divine'), 1, 'a listing exactly at the maximum price matches');
+  eq(await swMatches('Asking Price: 1 divine'), 1, 'the pathofexile2.com asking-price label is parsed');
+  eq(await swMatches('Asking Price: 2 divine'), 0, 'an asking price above the maximum is still ignored');
   eq(await swMatches('0.5 divine'), 1, 'a listing below the maximum price matches');
   eq(await swMatches('1 chaos'), 1, 'a cheaper currency converts through the cached rates');
   eq(await swMatches('offer only'), 0, 'an unreadable price fails closed when a maximum is set');
@@ -820,6 +822,37 @@ function createBrowser() {
   eq(strippedPreset.url, '', 'a foreign preset URL is dropped, the query id stays');
   const goodPreset = await run('sanitizePreset({ queryId: "q1", url: "https://www.pathofexile.com/trade/search/Standard/q1" })');
   eq(goodPreset.url, 'https://www.pathofexile.com/trade/search/Standard/q1', 'a trade preset URL is kept');
+  const sitePreset = await run('sanitizePreset({ queryId: "q1", url: "https://pathofexile2.com/trade/search/poe2/Standard/q1" })');
+  eq(sitePreset && sitePreset.url, 'https://pathofexile2.com/trade/search/poe2/Standard/q1',
+    'a pathofexile2.com preset URL is kept');
+  const badSitePreset = await run('sanitizePreset({ queryId: "q1", url: "https://pathofexile2.com/trade/search/Standard/q1" })');
+  eq(badSitePreset && badSitePreset.url, '',
+    'a malformed pathofexile2.com URL is dropped');
+
+  eq(await run('safeTradeUrl("https://pathofexile2.com/trade/search/poe2/Standard/abc")'),
+    'https://pathofexile2.com/trade/search/poe2/Standard/abc', 'the build page capture keeps a pathofexile2.com link');
+  eq(await run('safeTradeUrl("https://pathofexile2.com.evil.example/trade/search/poe2/Standard/abc")'), '',
+    'the build page capture rejects a lookalike trade host');
+
+  await run('chrome.storage.local.set({ searchHistory: [] })');
+  await run('handleHistoryAdd(' + JSON.stringify({
+    url: 'https://pathofexile2.com/trade/search/poe2/Standard/sitehistory',
+    queryId: 'sitehistory', league: 'Standard', game: 'poe2', name: 'Site search',
+  }) + ')');
+  const siteHistory = (store.searchHistory || [])[0] || {};
+  eq(siteHistory.url, 'https://pathofexile2.com/trade/search/poe2/Standard/sitehistory',
+    'search history stores the pathofexile2.com address');
+  eq(siteHistory.game, 'poe2', 'and its game stays PoE 2');
+
+  const siteTemplate = 'https://pathofexile2.com/trade/search/poe2/Forbidden%20Rites/abc123';
+  const activeReply = await browser.dispatch({ type: 'ptc:trade:active', url: siteTemplate, name: 'Site search' }, {});
+  ok(activeReply && activeReply.ok, 'a pathofexile2.com trade tab is accepted as the active trade page');
+  await new Promise((resolve) => setTimeout(resolve, 20));
+  eq((store.activeTrade || {}).url, siteTemplate, 'and kept as the URL template');
+  eq(await run('buildTradeUrl("poe2", "Forbidden Rites", "newid", false, ' + JSON.stringify(siteTemplate) + ')'),
+    'https://pathofexile2.com/trade/search/poe2/Forbidden%20Rites/newid',
+    'a search URL built from it stays on pathofexile2.com');
+  await run('chrome.storage.local.set({ activeTrade: null, searchHistory: [] })');
 
   const memoSize = await run('(function () { iconMemo.clear();'
     + ' for (let i = 0; i < 650; i += 1) iconMemo.set("k" + i, "icon" + i);'

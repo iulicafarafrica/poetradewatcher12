@@ -6,12 +6,12 @@
 
 **Save any Path of Exile 1 or 2 trade listing, keep it with every modifier and price, import your Path of Building gear, and get told the moment a price moves.**
 
-![version](https://img.shields.io/badge/version-2.9.80-c9a227?style=flat-square)
+![version](https://img.shields.io/badge/version-2.9.81-c9a227?style=flat-square)
 ![licence](https://img.shields.io/badge/licence-MIT-3fb950?style=flat-square)
 ![manifest](https://img.shields.io/badge/manifest-v3-2f81f7?style=flat-square)
 ![chrome](https://img.shields.io/badge/Chrome-116%2B-4285f4?style=flat-square)
 ![games](https://img.shields.io/badge/games-PoE%201%20%2B%20PoE%202-e8873f?style=flat-square)
-![tests](https://img.shields.io/badge/tests-405%20passing-3fb950?style=flat-square)
+![tests](https://img.shields.io/badge/tests-460%20passing-3fb950?style=flat-square)
 ![no telemetry](https://img.shields.io/badge/telemetry-none-8b84c9?style=flat-square)
 
 <a href="#1-what-it-is"><img src="docs/screenshots/saved-items.jpg" width="100%" alt="Saved items: a Soul Stride in the side panel, and the same item open with Price check, Craft of Exile, Copy item, Seller profile and its full modifier list"></a>
@@ -105,9 +105,10 @@ Everything is local. No account, no analytics, no server of its own.
 
 ## 3. The trade page
 
-The content script runs on `pathofexile.com/trade/*` and `/trade2/*` and adds a
-small action block to every result row. It follows the page: rows added by
-pagination, by a new search or by the item popup are picked up as they appear.
+The content script runs on `www.pathofexile.com/trade/*`, `/trade2/*` and
+`pathofexile2.com/trade/*` and adds a small action block to every result row. It
+follows the page: rows added by pagination, by a new search or by the item popup
+are picked up as they appear.
 
 ### Row actions
 
@@ -327,8 +328,9 @@ accepted.
 
 | | Path of Exile 2 | Path of Exile 1 |
 | --- | --- | --- |
-| Trade site | `pathofexile.com/trade2` | `pathofexile.com/trade` |
-| Search / fetch API | `.../api/trade2/search` and `.../fetch` | `.../api/trade/search` and `.../fetch` |
+| Trade site | `www.pathofexile.com/trade2` and `pathofexile2.com/trade` | `www.pathofexile.com/trade` |
+| Background API (watched searches, imports, checks with no trade tab open) | `www.pathofexile.com/api/trade2/search` and `/fetch` | `www.pathofexile.com/api/trade/search` and `/fetch` |
+| Page-side API (row fetches, watcher checks with an open tab, hash-link search) | `www.pathofexile.com/api/trade2/...` on the original site; `pathofexile2.com/api/trade/...` on `pathofexile2.com` (same-origin session) | `www.pathofexile.com/api/trade/...` |
 | Trade status sent | `available` — measured on the live site: *Instant Buyout and In Person* | same |
 | Icon lookups | `any` | `any` |
 | Leagues | the list the trade site publishes | the list the trade site publishes |
@@ -340,6 +342,19 @@ accepted.
   pins Standard.
 - The league pill and the settings league are per game, so switching games does
   not carry a league across.
+- **Both official PoE 2 sites work.** A search link keeps the host and URL shape
+  of the trade tab you are on (so `pathofexile2.com` stays on `pathofexile2.com`
+  for watchers, presets and generated item searches); without a matching tab it
+  stays on `www.pathofexile.com`. PoE 1 URLs and API calls never use the
+  PoE 2-only `pathofexile2.com` host or its `/api/trade` root.
+- On `pathofexile2.com` row fetches from the page (Save, Watch, Send to Discord,
+  copy whisper, and listing checks while that tab is open) use that site's
+  same-origin `/api/trade/fetch` with its own cookies and `X-Requested-With`;
+  hash-link search creation on that host uses the same-origin
+  `/api/trade/search`. Everything without an open tab (watched searches, build
+  imports, watcher ticks) calls the public `www.pathofexile.com/api/trade2` API
+  without credentials. Background item-search link generation also uses the
+  public API and then keeps the open tab's host in the returned URL.
 
 ---
 
@@ -466,7 +481,8 @@ ships with the extension in [privacy.html](privacy.html).
 
 | Destination | When | What is sent |
 | --- | --- | --- |
-| `pathofexile.com` trade API | A search, a price check, a watcher tick | The query or the listing ids |
+| `www.pathofexile.com` trade API | A search, a price check, a watcher tick, search watch or import (background, no credentials) | The query or the listing ids |
+| `pathofexile2.com` trade page and `/api/trade` | The PoE 2 site on `pathofexile2.com`: page view, and row fetches (Save, Watch, Discord, whisper) plus hash-link search creation from that page | The query or listing ids, with that site's own same-origin session cookie |
 | `web.poecdn.com` | Showing an item | The icon path |
 | `poe.ninja` | Price conversions and rates | Nothing but the request for the public rates |
 | `beta.craftofexile.com` | You press *Open in Craft of Exile* (optional permission, asked at that click) | The item payload |
@@ -475,10 +491,9 @@ ships with the extension in [privacy.html](privacy.html).
 | `discord.com` / `discordapp.com` | Only with a webhook configured | Item name, price, seller, mods |
 | `ntfy.sh` or your own ntfy server | Only with ntfy configured | The same alert text |
 
-Host permissions are exactly those two trade/price hosts; everything else is an
-**optional** permission requested at the moment you use the feature. There is no
-broad host permission for self-hosted ntfy: the address you type is contacted
-directly under CORS.
+Host permissions are exactly those three hosts (`www.pathofexile.com`,
+`pathofexile2.com` and `poe.ninja`); everything else is an **optional** permission requested at the moment you use the
+feature. There is no broad host permission for self-hosted ntfy: the address you type is contacted directly under CORS.
 
 ### Permissions explained
 
@@ -578,8 +593,10 @@ keys keeps working after an update.
 
 1. Open `chrome://extensions` and enable **Developer mode**.
 2. **Load unpacked** → pick this folder.
-3. Open `pathofexile.com/trade2` (or `/trade`) and the panel appears in the
-   side-panel button.
+3. Open `pathofexile.com/trade2`, `pathofexile2.com/trade` (or `pathofexile.com/trade`
+   for PoE 1) and the panel appears in the side-panel button. After an update
+   that adds `pathofexile2.com`, Chromium may ask once to allow that host;
+   accept it to get the row buttons there.
 
 There is no build step, no bundler and no dependency install: the files in the
 repository are the extension. After editing, press **Reload** on the extension
@@ -602,15 +619,15 @@ No dependencies and no network. Each harness loads the real source into a small
 `chrome` stub and runs against it.
 
 ```bash
-node tests/run-tests.js     # 227 assertions
-node tests/watcher-sim.js   # 151 assertions
+node tests/run-tests.js     # 271 assertions
+node tests/watcher-sim.js   # 162 assertions
 node tests/search-sim.js    #  27 assertions
 ```
 
 | Harness | Covers |
 | --- | --- |
-| `run-tests.js` | Game profiles, item and schema parsing, listing dates, Discord text, Craft of Exile payload, modifier tiers, build-code limits and the decompression bomb |
-| `watcher-sim.js` | Worker cycles: price change, sold, target reached, one-time flags, watcher ordering, incremental search-watch saving, rate-limit headers, build export, build delete, restore sanitising |
+| `run-tests.js` | Game profiles, both trade sites' URL/API rules, item and schema parsing, listing dates, Discord text, Craft of Exile payload, modifier tiers, build-code limits and the decompression bomb |
+| `watcher-sim.js` | Worker cycles: price change, sold, target reached, one-time flags, watcher ordering, incremental search-watch saving, rate-limit headers, build export, build delete, restore sanitising, `pathofexile2.com` templates/presets/history |
 | `search-sim.js` | Search rules: rune exclusion, required vs optional stats, leagues, the trade status value |
 
 ---
@@ -620,6 +637,7 @@ node tests/search-sim.js    #  27 assertions
 | Symptom | Cause and fix |
 | --- | --- |
 | No buttons on the trade page | The extension was reloaded while the tab was open — refresh the trade tab. |
+| No buttons on `pathofexile2.com` after updating | Accept the new `pathofexile2.com` host permission when Chromium asks (or enable it on the extension's details page), then refresh the tab. |
 | "Wait N seconds" notice | The trade API is rate-limiting this IP. The extension waits it out and resumes by itself. |
 | Alerts never arrive | Press **Test alerts** in Watchers → Alert channels. A refused permission is reported there; allow it and save again. |
 | Discord test fails | The webhook was deleted in Discord, or `discord.com` access was refused. |

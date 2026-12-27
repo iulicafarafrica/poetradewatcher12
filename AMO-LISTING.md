@@ -1,4 +1,4 @@
-# AMO submission - Poe Trade Watcher 2.9.80
+# AMO submission - Poe Trade Watcher 2.9.81
 
 Everything needed for https://addons.mozilla.org/developers/ → **Submit a New Add-on**
 → **On this site**.
@@ -10,12 +10,12 @@ owner has.
 
 ## Upload
 
-- **File:** `poe-trade-watcher-2.9.80.zip` (from `PoeTradeFirefox/dist/`)
+- **File:** `poe-trade-watcher-2.9.81.zip` (from `PoeTradeFirefox/dist/`)
 - **Platforms:** Desktop and Android (Firefox 142+). On desktop the interface is
   the sidebar; on Android, which has no sidebar API, the toolbar launcher opens
   the same panel in a tab.
-- **Source code:** yes. Attach `poe-trade-watcher-2.9.80-source.zip`; the same
-  tree is public at tag `2.9.80`. The only minified file is the upstream
+- **Source code:** yes. Attach `poe-trade-watcher-2.9.81-source.zip`; the same
+  tree is public at tag `2.9.81`. The only minified file is the upstream
   `pako.min.js` (links and checksum below), and `tools/build-firefox.js` is the
   build step that produces the Firefox files.
 
@@ -42,7 +42,7 @@ version in `docs/privacy.html` says the same thing in more detail.
 
 ```text
 Poe Trade Watcher - Privacy Policy
-Last updated: 23 December 2026
+Last updated: 27 December 2026
 
 Poe Trade Watcher is an unofficial fan-made browser extension for Chrome, Edge
 and Firefox. It has no accounts, no analytics, no ads and does not sell or share
@@ -56,11 +56,20 @@ browser.storage.local in Firefox). Price history keeps the last 50 checks of
 each item. Nothing leaves your device unless you export a backup or turn on sync for your settings. Removing the extension deletes all of it.
 
 What is transmitted, and where
-- www.pathofexile.com: the public trade listings of the page you are viewing;
-  the same public trade API is used to fetch one listing when you save it, watch
-  it, copy its whisper or refresh its price, and a watched search is re-run on
-  its own schedule. Your existing Path of Exile session is reused for those
-  calls; nothing is sent anywhere else.
+- www.pathofexile.com: the public trade listings of the page you are viewing
+  (item data, seller character name, whisper text, price, stash position), and
+  the public trade API used to fetch a saved or watched listing and re-run a
+  watched search. Background calls send no credentials. Your existing session
+  is only used on the trade page itself; nothing is sent anywhere else.
+- pathofexile2.com: the second official Path of Exile 2 trade site. The page
+  listings are read the same way. When you use Save, Watch, Send to Discord,
+  copy a whisper or fetch a listing on that page, the read goes through
+  pathofexile2.com's own same-origin /api/trade/fetch endpoint with the session
+  cookie your browser already has for that site; a league/base link that asks
+  the extension to create a search on that host uses its same-origin
+  /api/trade/search endpoint. That cookie is not sent anywhere else. Watched
+  searches, build imports and checks without an open trade tab use the public
+  www.pathofexile.com/api/trade2 API without credentials.
 - web.poecdn.com: item icons, loaded by the browser itself.
 - cdn.poe2db.tw and cdn.poedb.tw: ascendancy class icons.
 - poe.ninja: public currency exchange rates.
@@ -104,7 +113,16 @@ Poe Trade Watcher adds one-click actions and alerts directly on the official tra
 
 Up to date: ready for the current Path of Exile 1 league and for Path of Exile 2 1.0.0, including Conquerors of Wraeclast, the Duelist and Shadow classes and their ascendancies.
 
-★ NEW IN 2.9.80
+★ NEW IN 2.9.81
+
+• Both official PoE 2 trade sites: pathofexile.com/trade2 and pathofexile2.com/trade get the same row actions, meta, blacklist, seller alerts, filter, value sort and mod labels
+• pathofexile2.com rows are read correctly: seller from .details, item name/base from the popup header lines, and only the asking-price field (not the separate gold fee)
+• Search links keep the site you are on, including watcher, preset and generated item searches; without an open tab they stay on pathofexile.com
+• Page fetches and hash-link searches on pathofexile2.com use its own same-origin API and session; checks without an open trade tab, search watches and imports use the public trade API without credentials
+• Seller profile links follow the site an item was saved from; Mobalytics build capture accepts both hosts
+• Path of Exile 1 stays on pathofexile.com/trade only
+
+★ EARLIER HIGHLIGHTS (2.9.80)
 
 • Firefox for Android (142+): the toolbar launcher opens the panel in a reusable tab
 • Expired watchers switch off on disk, spend no check on them, and the alarm stops when nothing enabled is left
@@ -112,15 +130,6 @@ Up to date: ready for the current Path of Exile 1 league and for Path of Exile 2
 • A watch with a maximum price ignores listings it cannot price (unreadable price, unknown currency or no rates); alert broadcast failures are caught
 • Every theme follows the Obsidian redesign: Midnight, Graphite, Ember, Forest, Daylight and Sand now use the same flat rows, Barlow Semi Condensed and compact radii, with their own colours
 • The add-on name in the manifest is now simply "Poe Trade Watcher" (the 1.0 launch suffix is gone)
-• New Obsidian theme: flat rows, hairline surfaces and one brass accent, with Barlow Semi Condensed. Item detail, builds, import, settings and dialogs use the same language
-• Full "Poe Trade Watcher" wordmark, now smaller in the header
-• Path of Exile 2 1.0: Conquerors of Wraeclast and HC Conquerors of Wraeclast are picked up automatically from the trade API
-• New trade categories: spears, flails, traps, talismans and rods; bucklers filter on their own category
-• Crafted modifiers are indexed for import searches
-• Path of Building imports with legacy variants no longer fail
-• A build code that contains only the passive tree now says it has no equipped items and how to share it again with the gear
-• Browser sync reports an oversized payload clearly; trade API calls no longer send the account cookie; hidden trade tabs stop polling
-• Graphite remains available in the theme picker
 
 ★ ON THE TRADE PAGE
 
@@ -182,7 +191,7 @@ Five sections: Saved items, Import POB, PoB Builds, Watchers, Tools.
 • Network goes only to the official trade API and its image CDN, poe.ninja, Craft of Exile (after the browser asks for permission), the build page you ask it to read, and the Discord webhook or ntfy topic you configure
 
 ★ HOW TO USE
-Open pathofexile.com/trade2 (or the PoE 1 trade site) and run a search
+Open pathofexile.com/trade2, pathofexile2.com/trade (or the PoE 1 trade site) and run a search
 Press Save, Watch or Send to Discord on any result
 Click the toolbar button to open the panel (sidebar on desktop, tab on Android) and manage items, builds and watchers
 Add a target price and an alert channel to get notified
@@ -203,6 +212,9 @@ Unofficial, fan-made tool. Not affiliated with or endorsed by Grinding Gear Game
 - **Watch a listing.** The extension re-checks a watched listing on your chosen
   interval and can alert you when it is sold, when the price changes, when it
   drops under a target price, or when a seller on your whitelist lists it.
+- **Both official PoE 2 trade sites.** Use `www.pathofexile.com/trade2` or
+  `pathofexile2.com/trade`: row actions, watchers, search watches, imports and
+  search links work on either, and links keep the host you are using.
 - **Watch a search.** Re-run one of your own trade searches on a schedule and
   get told when a new listing appears, without keeping the tab open.
 - **Alerts where you already are.** Desktop notification, Discord webhook or an
@@ -239,18 +251,18 @@ Grinding Gear Games. Path of Exile is a trademark of Grinding Gear Games.
 
 ## Notes for Reviewers
 
-AMO's field accepts 3,000 characters; this text is about 2,500, so it fits
+AMO's field accepts 3,000 characters; this text is about 2,800, so it fits
 without truncation.
 
 ```
-The source is attached as poe-trade-watcher-2.9.80-source.zip and is also public
-at https://github.com/iulicafarafrica/poetradewatcher12 (tag 2.9.80). Every file
+The source is attached as poe-trade-watcher-2.9.81-source.zip and is also public
+at https://github.com/iulicafarafrica/poetradewatcher12 (tag 2.9.81). Every file
 in the add-on is plain, readable JavaScript, except the vendored pako.min.js
 below. Nothing else is bundled or templated.
 
 Exact build for this version:
   git clone https://github.com/iulicafarafrica/poetradewatcher12
-  git checkout 2.9.80
+  git checkout 2.9.81
   node tools/build-firefox.js
   cd ../PoeTradeFirefox
   npx web-ext build --source-dir . --artifacts-dir dist
@@ -271,23 +283,25 @@ Cinzel and Barlow Semi Condensed fonts are unmodified woff2 files with their OFL
 licences next to them.
 
 Permissions: storage, unlimitedStorage (2,000 items, 200 builds, price history
-and an icon cache exceed the default quota; nothing is uploaded), alarms and
-notifications for the watcher, scripting only for "Read page", which reads a
-Mobalytics build tab the user already has open. beta.craftofexile.com,
-mobalytics.gg, discord.com, discordapp.com and ntfy.sh are optional permissions
-requested at the moment of use, never at install. There is no "tabs" permission.
+and icon cache exceed the default quota; nothing is uploaded), alarms and
+notifications for the watcher, scripting for "Read page" (reads a Mobalytics
+build tab the user already has open), and host access for the two official
+trade sites (www.pathofexile.com and pathofexile2.com, the separate official
+PoE 2 site) plus poe.ninja for public currency rates. beta.craftofexile.com,
+mobalytics.gg, discord.com, discordapp.com and ntfy.sh are optional, requested
+on use, never at install. No "tabs" permission.
 
 The manifest declares data_collection_permissions.required = ["none"] and
-gecko_android.strict_min_version = "142.0". On Android there is no sidebar API,
-so the toolbar launcher opens the panel in a reusable tab. No server, analytics
-or telemetry. The add-on reads the public trade API on www.pathofexile.com and
-contacts Discord or ntfy only if the user configures them.
-
-To test without a Path of Exile account: open
-https://www.pathofexile.com/trade/search/Standard, run a search, and the extension
-adds a toolbar plus Save / Watch buttons to each listing. The toolbar button opens
-the sidebar on desktop (a tab on Android). Build import, watchers and alert
-channels need no account.
+gecko_android.strict_min_version = "142.0". Android has no sidebar API, so the
+toolbar launcher opens the panel in a reusable tab. No server, analytics or
+telemetry. Requests go to the public trade API on www.pathofexile.com and the
+trade pages there or on pathofexile2.com (page-side fetches and hash-link
+searches on that host use its own same-origin /api/trade with its session);
+Discord or ntfy are contacted only if configured. To test without an account:
+open www.pathofexile.com/trade/search/Standard, www.pathofexile.com/trade2 or
+pathofexile2.com/trade, run a search, and each listing gets Save / Watch
+buttons plus a toolbar button (sidebar on desktop, tab on Android). Build
+import, watchers and alert channels need no account.
 
 Issues: https://github.com/iulicafarafrica/poetradewatcher12/issues
 ```

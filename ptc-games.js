@@ -39,6 +39,13 @@
       wikiBase: 'https://poe2wiki.net/wiki/',
       dbBase: 'https://poe2db.tw/us/',
       tabPattern: 'https://www.pathofexile.com/trade2/*',
+      /* The official PoE 2 trade site can also live on pathofexile2.com, so
+         every PoE 2 tab lookup checks both hosts. PoE 1 stays on the original
+         site only. */
+      tabPatterns: [
+        'https://www.pathofexile.com/trade2/*',
+        'https://pathofexile2.com/trade/*',
+      ],
     },
     poe1: {
       id: 'poe1',
@@ -56,10 +63,35 @@
       wikiBase: 'https://www.poewiki.net/wiki/',
       dbBase: 'https://poedb.tw/us/',
       tabPattern: 'https://www.pathofexile.com/trade/*',
+      tabPatterns: ['https://www.pathofexile.com/trade/*'],
     },
   };
 
   const ORDER = ['poe2', 'poe1'];
+
+  /* The two official trade sites. www.pathofexile.com hosts both games; the
+     separate pathofexile2.com site hosts PoE 2 only with its own /api/trade
+     root. Anything else is not a trade page the extension works with. */
+  const SITE = Object.freeze({
+    official: 'pathofexile',
+    poe2: 'pathofexile2',
+  });
+
+  function siteHost(hostname) {
+    const host = String(hostname || '').toLowerCase();
+    if (host === 'www.pathofexile.com') return SITE.official;
+    if (host === 'pathofexile2.com') return SITE.poe2;
+    return '';
+  }
+
+  function siteOf(url) {
+    if (!url) return '';
+    try {
+      return siteHost(new URL(url).hostname);
+    } catch (error) {
+      return '';
+    }
+  }
 
   /*
    * The per-game profile: the data and the rules that are only true of that
@@ -105,23 +137,40 @@
     return ORDER.map((id) => GAMES[id]);
   }
 
+  function tabPatterns(game) {
+    const cfg = config(game);
+    return Array.isArray(cfg.tabPatterns) && cfg.tabPatterns.length
+      ? cfg.tabPatterns.slice()
+      : [cfg.tabPattern];
+  }
+
   function isPermanentLeague(game, id) {
     const value = String(id == null ? '' : id).toLowerCase().trim();
     return config(game).permanentLeagues.indexOf(value) !== -1;
   }
 
-  /* Accepts both games' search and exchange URLs, with or without a realm
-     segment, and with the query id in the path or the "q" parameter. */
+  /* Accepts both games' search and exchange URLs on either official site, with
+     or without a realm segment, and with the query id in the path or the "q"
+     parameter. */
   function parseTradeUrl(url) {
     if (!url) return null;
     try {
       const parsed = new URL(url);
-      if (parsed.hostname !== 'www.pathofexile.com') return null;
+      const site = siteHost(parsed.hostname);
+      if (!site) return null;
       const parts = parsed.pathname.split('/').filter(Boolean);
       let game = null;
       let leagueIndex = -1;
       let realm = '';
-      if (parts[0] === 'trade2' && (parts[1] === 'search' || parts[1] === 'exchange')) {
+      if (site === SITE.poe2) {
+        /* pathofexile2.com is the separate PoE 2 site:
+           /trade/search/poe2/<league>/<id> (the realm segment is part of its URL). */
+        if (parts[0] !== 'trade' || (parts[1] !== 'search' && parts[1] !== 'exchange')
+          || parts[2] !== 'poe2') return null;
+        game = 'poe2';
+        realm = 'poe2';
+        leagueIndex = 3;
+      } else if (parts[0] === 'trade2' && (parts[1] === 'search' || parts[1] === 'exchange')) {
         game = 'poe2';
         realm = 'poe2';
         leagueIndex = 3; /* trade2 / search / poe2 / <league> / <id> */
@@ -142,6 +191,9 @@
       }
       return {
         game,
+        site,
+        host: parsed.hostname.toLowerCase(),
+        origin: parsed.origin,
         realm,
         league: decodeURIComponent(parts[leagueIndex] || ''),
         queryId,
@@ -158,10 +210,18 @@
     return info ? info.game : 'poe2';
   }
 
-  function siteSearchBase(game) {
-    const cfg = config(game);
+  function searchBaseFor(game, site) {
+    const version = normalizeGame(game);
+    if (site === SITE.poe2 && version === 'poe2') {
+      return 'https://pathofexile2.com/trade/search/poe2/';
+    }
+    const cfg = config(version);
     return 'https://www.pathofexile.com/' + cfg.tradePath + '/search/'
       + (cfg.realm ? cfg.realm + '/' : '');
+  }
+
+  function siteSearchBase(game) {
+    return searchBaseFor(game, SITE.official);
   }
 
   /* Builds a search URL. The open trade tab's URL is used as a template when
@@ -196,10 +256,12 @@
       + (live ? '/live' : '');
   }
 
-  function buildLeagueSearchUrl(game, league) {
+  function buildLeagueSearchUrl(game, league, pageUrl) {
     const cleanLeague = String(league == null ? '' : league).trim();
     if (!cleanLeague) return '';
-    return siteSearchBase(game) + encodeURIComponent(cleanLeague);
+    const version = normalizeGame(game);
+    const site = siteOf(pageUrl);
+    return searchBaseFor(version, site) + encodeURIComponent(cleanLeague);
   }
 
   function searchApiUrl(game, league) {
@@ -216,6 +278,38 @@
     let url = cfg.apiRoot + '/fetch/' + list;
     if (queryId) url += '?query=' + encodeURIComponent(String(queryId));
     return url;
+  }
+
+  /*
+   * Content-script API URLs. On www.pathofexile.com the page calls the public
+   * API anonymously (credentials omitted). pathofexile2.com has its own
+   * /api/trade root and expects the page's signed-in cookie session for fetch
+   * and search POST; only its data endpoints are public. Background requests
+   * keep using the public www roots above with credentials omitted.
+   */
+  function siteSearchApiUrl(game, league, pageUrl) {
+    const version = normalizeGame(game);
+    if (siteOf(pageUrl) === SITE.poe2) {
+      if (version !== 'poe2') return '';
+      return 'https://pathofexile2.com/api/trade/search/poe2/'
+        + encodeURIComponent(String(league == null ? '' : league).trim());
+    }
+    return searchApiUrl(version, league);
+  }
+
+  function siteFetchApiUrl(game, ids, queryId, pageUrl) {
+    const version = normalizeGame(game);
+    if (siteOf(pageUrl) === SITE.poe2) {
+      if (version !== 'poe2') return '';
+      const list = Array.isArray(ids)
+        ? ids.map((id) => encodeURIComponent(String(id))).join(',')
+        : encodeURIComponent(String(ids == null ? '' : ids));
+      let url = 'https://pathofexile2.com/api/trade/fetch/' + list;
+      if (queryId) url += '?query=' + encodeURIComponent(String(queryId));
+      url += (url.indexOf('?') === -1 ? '?' : '&') + 'realm=poe2';
+      return url;
+    }
+    return fetchApiUrl(version, ids, queryId);
   }
 
   function leaguesApiUrl(game) {
@@ -250,12 +344,15 @@
   const api = {
     GAMES,
     ORDER,
+    SITE,
     EMPTY_PROFILE,
     TRADE_STATUS,
     profile,
     normalizeGame,
     config,
     list,
+    tabPatterns,
+    siteOf,
     isPermanentLeague,
     parseTradeUrl,
     gameFromUrl,
@@ -263,7 +360,9 @@
     buildLeagueSearchUrl,
     siteSearchBase,
     searchApiUrl,
+    siteSearchApiUrl,
     fetchApiUrl,
+    siteFetchApiUrl,
     leaguesApiUrl,
     dataApiUrl,
   };
